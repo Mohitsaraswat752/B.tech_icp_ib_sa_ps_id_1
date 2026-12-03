@@ -174,3 +174,62 @@ function compareScoredRepos(a, b) {
 
   return Number(a.id ?? 0) - Number(b.id ?? 0);
 }
+
+/**
+ * Pure function that filters, scores, and ranks repositories for portfolio generation.
+ *
+ * @param {Array<object>} repos
+ * @param {object} [_profile]
+ * @param {{ now?: number | Date }} [options]
+ * @returns {{ topCandidates: Array<object>, featuredIds: Array<number>, scoredRepos: Array<object> }}
+ */
+export function scoreAndSelectRepos(repos = [], _profile = null, options = {}) {
+  if (!Array.isArray(repos)) {
+    return { topCandidates: [], featuredIds: [], scoredRepos: [] };
+  }
+
+  const nowMs =
+    options?.now instanceof Date
+      ? options.now.getTime()
+      : typeof options?.now === 'number' && Number.isFinite(options.now)
+        ? options.now
+        : Date.now();
+
+  const scoredRepos = repos
+    .map(toPlainRepo)
+    .filter(isEligibleRepo)
+    .map((repo) => ({
+      ...repo,
+      score: scoreRepo(repo, nowMs),
+    }))
+    .sort(compareScoredRepos);
+
+  const topCandidates = scoredRepos.slice(0, TOP_CANDIDATES_LIMIT);
+  const featuredIds = scoredRepos
+    .slice(0, FEATURED_LIMIT)
+    .map((repo) => repo.id)
+    .filter((id) => id !== undefined && id !== null);
+
+  const result = {
+    topCandidates,
+    featuredIds,
+    scoredRepos,
+  };
+
+  // Provide non-enumerable alias consumed by generation.service.js
+  Object.defineProperty(result, 'selectedRepos', {
+    value: topCandidates,
+    enumerable: false,
+  });
+
+  return result;
+}
+
+export default {
+  isEligibleRepo,
+  computeStarScore,
+  computeRecencyFactor,
+  computeReadmeQuality,
+  scoreRepo,
+  scoreAndSelectRepos,
+};
