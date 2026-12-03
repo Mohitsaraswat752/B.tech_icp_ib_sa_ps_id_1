@@ -1,6 +1,7 @@
 import React from 'react';
 import LanguageDonut from '@/components/charts/LanguageDonut';
-import type { PortfolioData } from '@/types/portfolio';
+import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
+import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatSyncDate,
@@ -15,10 +16,11 @@ import {
 
 export interface TemplateProps {
   data: PortfolioData;
+  theme?: PortfolioTheme;
 }
 
-export default function BentoTemplate({ data }: TemplateProps) {
-  const accent = resolveAccentColor(data.theme?.accent, '#4F46E5');
+export default function BentoTemplate({ data, theme }: TemplateProps) {
+  const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#4F46E5');
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
@@ -283,25 +285,25 @@ export default function BentoTemplate({ data }: TemplateProps) {
                       {(repoUrl || liveUrl) && (
                         <div className="mt-5 flex items-center gap-3 border-t border-white/10 pt-4 text-xs font-medium">
                           {repoUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={repoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/[0.09]"
                             >
                               Repository
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                           {liveUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={liveUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="rounded-lg px-3 py-1.5 text-white transition hover:opacity-90"
                               style={{ backgroundColor: accent }}
                             >
                               Live Demo
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                         </div>
                       )}

@@ -155,7 +155,9 @@ export default function LandingPage() {
     }
 
     setError(null);
-    router.push(`/preview/${encodeURIComponent(parsed.toLowerCase())}`);
+    router.push(
+      `/preview/${encodeURIComponent(parsed.toLowerCase())}?template=${encodeURIComponent(activeTemplate)}`
+    );
   }
 
   const activeCard =

@@ -1,5 +1,6 @@
 import React from 'react';
-import type { PortfolioData } from '@/types/portfolio';
+import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
+import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatSyncDate,
@@ -15,10 +16,11 @@ import {
 
 export interface TemplateProps {
   data: PortfolioData;
+  theme?: PortfolioTheme;
 }
 
-export default function MinimalTemplate({ data }: TemplateProps) {
-  const accent = resolveAccentColor(data.theme?.accent, '#4F46E5');
+export default function MinimalTemplate({ data, theme }: TemplateProps) {
+  const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#4F46E5');
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
@@ -169,25 +171,25 @@ export default function MinimalTemplate({ data }: TemplateProps) {
                       {(repoUrl || liveUrl) && (
                         <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-neutral-100 pt-4 text-xs font-medium">
                           {repoUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={repoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-950"
                             >
                               Source Code &rarr;
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                           {liveUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={liveUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="underline underline-offset-4 transition hover:opacity-80"
                               style={{ color: accent }}
                             >
                               Live Demo &rarr;
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                         </div>
                       )}

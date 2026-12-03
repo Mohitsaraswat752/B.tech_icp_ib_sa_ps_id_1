@@ -372,6 +372,19 @@ export function getSocialLinks(
   return items;
 }
 
+export function formatLanguageVolume(value: number, isByteScale: boolean): string {
+  if (!isByteScale) {
+    return `${value} ${value === 1 ? 'repo' : 'repos'}`;
+  }
+  if (value >= 1024 * 1024) {
+    return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  if (value >= 1024) {
+    return `${(value / 1024).toFixed(1)} KB`;
+  }
+  return `${value} B`;
+}
+
 export function formatSyncDate(value?: string | Date | null): string | null {
   if (!value) {
     return null;
