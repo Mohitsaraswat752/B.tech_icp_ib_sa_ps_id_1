@@ -12,7 +12,9 @@ const API_BASE_URL = (
   process.env.API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   'http://localhost:5000'
-).replace(/\/+$/, '');
+)
+  .replace(/\/+$/, '')
+  .replace(/\/api\/v1$/i, '');
 
 const fetchPublicPortfolio = cache(
   async (slug: string): Promise<PortfolioData | null> => {

@@ -13,7 +13,9 @@ import type {
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
-).replace(/\/+$/, '');
+)
+  .replace(/\/+$/, '')
+  .replace(/\/api\/v1$/i, '');
 
 const TEMPLATE_OPTIONS: Array<{ id: TemplateId; label: string }> = [
   { id: 'minimal', label: 'Minimal' },
