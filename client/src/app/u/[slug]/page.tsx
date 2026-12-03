@@ -8,6 +8,8 @@ import {
 } from '@/components/templates/utils';
 import type { ApiResponse, PortfolioData } from '@/types/portfolio';
 
+export const dynamic = 'force-dynamic';
+
 const API_BASE_URL = (
   process.env.API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
