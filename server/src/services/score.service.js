@@ -48,3 +48,41 @@ export function computeStarScore(repo) {
   const stars = Number.isFinite(rawStars) && rawStars > 0 ? rawStars : 0;
   return 30 * (Math.log10(stars + 1) / Math.log10(101));
 }
+
+/**
+ * Parse repository pushedAt timestamp in milliseconds since epoch.
+ * @param {object} repo
+ * @returns {number}
+ */
+function getPushedAtTimestamp(repo) {
+  const raw = repo?.pushedAt ?? repo?.pushed_at;
+  if (!raw) {
+    return 0;
+  }
+  const timestamp = raw instanceof Date ? raw.getTime() : new Date(raw).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+/**
+ * Compute recencyFactor in [0, 1]: 1.0 if pushed within 30 days,
+ * decaying linearly to 0 at 2 years (730 days).
+ * @param {object} repo
+ * @param {number} [nowMs=Date.now()]
+ * @returns {number}
+ */
+export function computeRecencyFactor(repo, nowMs = Date.now()) {
+  const pushedAtMs = getPushedAtTimestamp(repo);
+  if (!pushedAtMs) {
+    return 0;
+  }
+
+  const ageDays = (nowMs - pushedAtMs) / DAY_MS;
+  if (ageDays <= FULL_RECENCY_DAYS) {
+    return 1.0;
+  }
+  if (ageDays >= ZERO_RECENCY_DAYS) {
+    return 0;
+  }
+
+  return (ZERO_RECENCY_DAYS - ageDays) / (ZERO_RECENCY_DAYS - FULL_RECENCY_DAYS);
+}
