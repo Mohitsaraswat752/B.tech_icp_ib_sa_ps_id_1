@@ -123,3 +123,28 @@ export function computeReadmeQuality(repo) {
 
   return Math.min(0.6, Math.max(0.2, desc.length / 120));
 }
+
+/**
+ * Score a single repository using the weighted portfolio ranking formula.
+ * @param {object} repo
+ * @param {number} [nowMs=Date.now()]
+ * @returns {number}
+ */
+export function scoreRepo(repo, nowMs = Date.now()) {
+  const starPoints = computeStarScore(repo);
+  const recencyFactor = computeRecencyFactor(repo, nowMs);
+  const readmeQuality = computeReadmeQuality(repo);
+  const homepagePoints =
+    typeof repo?.homepage === 'string' && repo.homepage.trim() ? 15 : 0;
+  const topicsPoints =
+    Array.isArray(repo?.topics) && repo.topics.length > 0 ? 10 : 0;
+
+  const rawScore =
+    starPoints +
+    25 * recencyFactor +
+    20 * readmeQuality +
+    homepagePoints +
+    topicsPoints;
+
+  return Math.round(rawScore * 100) / 100;
+}
