@@ -67,3 +67,38 @@ export const portfolioCopySchema = z.object({
   headline: z.string().trim().min(1, 'Headline cannot be empty'),
   projects: z.array(projectCopySchema),
 });
+
+// Note: gemini-2.5-flash is deprecated; default to gemini-3.8-flash per current Gemini SDK guidance.
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+
+let cachedClient = null;
+let cachedApiKey = null;
+
+/**
+ * Resolve Gemini API key from environment and return a cached GoogleGenAI client.
+ * Returns null when no API key is configured so callers can use deterministic fallback copy.
+ * @returns {GoogleGenAI | null}
+ */
+function getGenAIClient() {
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    ''
+  ).trim();
+
+  if (!apiKey) {
+    return null;
+  }
+
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedApiKey = apiKey;
+    cachedClient = new GoogleGenAI({ apiKey });
+  }
+
+  return cachedClient;
+}
+
+function resolveModelName() {
+  const configured = (process.env.GEMINI_MODEL || '').trim();
+  return configured || DEFAULT_GEMINI_MODEL;
+}
