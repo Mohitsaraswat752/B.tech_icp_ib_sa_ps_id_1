@@ -27,3 +27,26 @@ async function connectDatabase() {
   await mongoose.connect(uri);
   return uri;
 }
+
+/**
+ * Hash a plaintext password using bcryptjs, bcrypt, or Node crypto.scryptSync fallback.
+ * @param {string} plainPassword
+ * @returns {Promise<string>}
+ */
+async function hashPassword(plainPassword) {
+  for (const pkgName of ['bcryptjs', 'bcrypt']) {
+    try {
+      const mod = await import(pkgName);
+      const lib = mod.default || mod;
+      if (typeof lib?.hash === 'function') {
+        return await lib.hash(plainPassword, 10);
+      }
+    } catch {
+      // Try next hashing provider.
+    }
+  }
+
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
