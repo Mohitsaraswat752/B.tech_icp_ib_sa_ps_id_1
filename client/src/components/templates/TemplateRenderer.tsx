@@ -5,7 +5,8 @@ import MinimalTemplate from './MinimalTemplate';
 import TerminalTemplate from './TerminalTemplate';
 
 export interface TemplateRendererProps {
-  data: PortfolioData;
+  data?: PortfolioData;
+  portfolio?: PortfolioData;
   templateOverride?: TemplateId;
 }
 
@@ -16,17 +17,26 @@ function resolveTemplateId(raw?: string): TemplateId {
   return 'minimal';
 }
 
-export function TemplateRenderer({ data, templateOverride }: TemplateRendererProps) {
-  const activeTemplate = resolveTemplateId(templateOverride ?? data.templateId);
+export function TemplateRenderer({
+  data,
+  portfolio,
+  templateOverride,
+}: TemplateRendererProps) {
+  const resolvedData = data ?? portfolio;
+  if (!resolvedData) {
+    return null;
+  }
+
+  const activeTemplate = resolveTemplateId(templateOverride ?? resolvedData.templateId);
 
   switch (activeTemplate) {
     case 'bento':
-      return <BentoTemplate data={data} />;
+      return <BentoTemplate data={resolvedData} />;
     case 'terminal':
-      return <TerminalTemplate data={data} />;
+      return <TerminalTemplate data={resolvedData} />;
     case 'minimal':
     default:
-      return <MinimalTemplate data={data} />;
+      return <MinimalTemplate data={resolvedData} />;
   }
 }
 
