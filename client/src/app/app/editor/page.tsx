@@ -19,6 +19,7 @@ import { apiFetch, ApiClientError, getAuthToken } from '../_lib/api';
 import type { AuthUser, Portfolio } from '../_lib/types';
 import { EditorTopBar } from './_components/EditorTopBar';
 import { ProfileTab } from './_components/ProfileTab';
+import { ProjectsTab } from './_components/ProjectsTab';
 import { ThemeTab } from './_components/ThemeTab';
 import { SettingsTab } from './_components/SettingsTab';
 
@@ -217,9 +218,7 @@ export default function EditorPage() {
               <ProfileTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
             )}
             {activeTab === 'projects' && (
-              <p className="text-sm text-[#94A3B8]">
-                Projects controls loading...
-              </p>
+              <ProjectsTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
             )}
             {activeTab === 'theme' && (
               <ThemeTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
