@@ -141,3 +141,35 @@ const GEMINI_RESPONSE_SCHEMA = {
   required: ['headline', 'bio', 'projects'],
   propertyOrdering: ['headline', 'bio', 'projects'],
 };
+
+/**
+ * Normalize arguments from either:
+ * - generatePortfolioCopy(profile, candidateReposWithReadmes)
+ * - generatePortfolioCopy({ profile, repos, languages }) (used by generation.service.js)
+ * @param {object} profileOrInput
+ * @param {Array<object>} [candidateReposWithReadmes]
+ * @returns {{ profile: object, repos: Array<object>, languages: Record<string, number> }}
+ */
+function normalizeGenerationInput(profileOrInput, candidateReposWithReadmes) {
+  if (
+    candidateReposWithReadmes === undefined &&
+    profileOrInput &&
+    typeof profileOrInput === 'object' &&
+    ('profile' in profileOrInput || 'repos' in profileOrInput)
+  ) {
+    return {
+      profile: profileOrInput.profile || {},
+      repos: Array.isArray(profileOrInput.repos) ? profileOrInput.repos : [],
+      languages:
+        profileOrInput.languages && typeof profileOrInput.languages === 'object'
+          ? profileOrInput.languages
+          : {},
+    };
+  }
+
+  return {
+    profile: profileOrInput && typeof profileOrInput === 'object' ? profileOrInput : {},
+    repos: Array.isArray(candidateReposWithReadmes) ? candidateReposWithReadmes : [],
+    languages: {},
+  };
+}
