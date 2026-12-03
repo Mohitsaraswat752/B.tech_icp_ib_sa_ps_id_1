@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Portfolio from '../models/Portfolio.js';
 import { syncPortfolio } from '../services/sync.service.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
 import { AppError, asyncHandler } from '../middlewares/error.middleware.js';
 
 const router = Router();
@@ -29,6 +30,7 @@ function extractIncomingValue(field) {
  */
 router.get(
   '/portfolios/me',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const portfolio = await Portfolio.findOne({ ownerId: userId });
@@ -50,6 +52,7 @@ router.get(
  */
 router.patch(
   '/portfolios/me',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const portfolio = await Portfolio.findOne({ ownerId: userId });
@@ -161,6 +164,7 @@ router.patch(
  */
 router.post(
   '/portfolios/me/publish',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const portfolio = await Portfolio.findOne({ ownerId: userId });
@@ -197,6 +201,7 @@ router.post(
  */
 router.post(
   '/portfolios/me/unpublish',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const portfolio = await Portfolio.findOne({ ownerId: userId });
@@ -221,6 +226,7 @@ router.post(
  */
 router.post(
   '/portfolios/me/sync',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = requireUserId(req);
     const result = await syncPortfolio(userId);
