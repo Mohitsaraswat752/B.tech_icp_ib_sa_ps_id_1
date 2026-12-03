@@ -173,3 +173,45 @@ function normalizeGenerationInput(profileOrInput, candidateReposWithReadmes) {
     languages: {},
   };
 }
+
+const MAX_README_SNIPPET_CHARS = 1800;
+
+/**
+ * Serialize profile, language breakdown, and candidate repositories into a structured JSON user prompt.
+ * @param {{ profile: object, repos: Array<object>, languages: Record<string, number> }} input
+ * @returns {string}
+ */
+function buildUserPrompt({ profile, repos, languages }) {
+  const payload = {
+    profile: {
+      name: profile?.name || '',
+      username: profile?.username || profile?.login || '',
+      bio: profile?.bio || '',
+      location: profile?.location || '',
+      blog: profile?.blog || '',
+      followers: profile?.followers ?? 0,
+      publicRepos: profile?.publicRepos ?? 0,
+    },
+    languages,
+    repositories: repos.map((repo) => ({
+      repoId: Number(repo.id ?? repo.repoId),
+      name: repo.name || '',
+      description: repo.description || '',
+      language: repo.language || null,
+      topics: Array.isArray(repo.topics) ? repo.topics.slice(0, 8) : [],
+      stars: repo.stars ?? 0,
+      homepage: repo.homepage || '',
+      readmeExcerpt:
+        typeof repo.readmeExcerpt === 'string'
+          ? repo.readmeExcerpt.slice(0, MAX_README_SNIPPET_CHARS)
+          : '',
+    })),
+  };
+
+  return [
+    'Generate developer portfolio copy as JSON for the following GitHub profile and repositories.',
+    'Keep every project description <= 220 characters and provide 1 to 5 tags per project.',
+    '',
+    JSON.stringify(payload, null, 2),
+  ].join('\n');
+}
