@@ -148,3 +148,29 @@ export function scoreRepo(repo, nowMs = Date.now()) {
 
   return Math.round(rawScore * 100) / 100;
 }
+
+/**
+ * Comparator sorting repositories by descending score, tie-breaking by pushedAt descending.
+ * @param {object} a
+ * @param {object} b
+ * @returns {number}
+ */
+function compareScoredRepos(a, b) {
+  if (b.score !== a.score) {
+    return b.score - a.score;
+  }
+
+  const pushedDiff = getPushedAtTimestamp(b) - getPushedAtTimestamp(a);
+  if (pushedDiff !== 0) {
+    return pushedDiff;
+  }
+
+  const starsDiff =
+    Number(b.stars ?? b.stargazers_count ?? 0) -
+    Number(a.stars ?? a.stargazers_count ?? 0);
+  if (starsDiff !== 0) {
+    return starsDiff;
+  }
+
+  return Number(a.id ?? 0) - Number(b.id ?? 0);
+}
