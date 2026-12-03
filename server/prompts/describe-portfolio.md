@@ -32,3 +32,9 @@ Return **only** valid JSON matching this exact structure (no markdown fences, no
 - **Never fabricate** years of experience, employers, degrees, user counts, latency numbers, or benchmarks not explicitly present in the profile or README excerpts.
 - **Prioritize README evidence** over generic guesses: highlight concrete architecture, protocols, libraries, CLI/API capabilities, or problem domains visible in the repository data.
 - If a repository has only a short description and no README, summarize what is known concisely without inventing features.
+
+## Style & Tagging Guidelines
+
+- Write in clear, active, third-person-neutral or crisp portfolio prose (avoid clichés such as "passionate rockstar" or "ninja").
+- Lead project descriptions with the engineering outcome or core capability (e.g., "Distributed task queue with Redis persistence and exponential backoff retries.").
+- Keep tags normalized and title-cased (`TypeScript`, `Node.js`, `Docker`, `GraphQL`, `PyTorch`) without duplicate synonyms or `#` prefixes.
