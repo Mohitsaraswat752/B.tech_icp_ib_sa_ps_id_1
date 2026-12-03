@@ -6,6 +6,7 @@ import {
   getLanguageEntries,
   getNormalizedSections,
   getPortfolioIdentity,
+  getSocialLinks,
   getVisibleProjects,
   resolveAccentColor,
   sanitizeText,
@@ -19,6 +20,7 @@ export interface TemplateProps {
 export default function MinimalTemplate({ data }: TemplateProps) {
   const accent = resolveAccentColor(data.theme?.accent, '#4F46E5');
   const identity = getPortfolioIdentity(data);
+  const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
   const languages = getLanguageEntries(data.languages, 6);
   const sections = getNormalizedSections(data.sections);
@@ -70,17 +72,18 @@ export default function MinimalTemplate({ data }: TemplateProps) {
               {typeof identity.followers === 'number' && (
                 <span>{identity.followers} followers</span>
               )}
-              {identity.blogUrl && (
+              {socialLinks.map((link) => (
                 <a
-                  href={identity.blogUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  key={link.key}
+                  href={link.href}
+                  target={link.isExternal ? '_blank' : undefined}
+                  rel={link.isExternal ? 'noopener noreferrer' : undefined}
                   className="font-medium underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-900"
-                  style={{ textDecorationColor: accent }}
+                  style={link.key === 'website' ? { textDecorationColor: accent } : undefined}
                 >
-                  Website
+                  {link.label}
                 </a>
-              )}
+              ))}
             </div>
           </div>
 

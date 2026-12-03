@@ -6,6 +6,7 @@ import {
   formatSyncDate,
   getNormalizedSections,
   getPortfolioIdentity,
+  getSocialLinks,
   getVisibleProjects,
   resolveAccentColor,
   sanitizeText,
@@ -19,13 +20,12 @@ export interface TemplateProps {
 export default function BentoTemplate({ data }: TemplateProps) {
   const accent = resolveAccentColor(data.theme?.accent, '#4F46E5');
   const identity = getPortfolioIdentity(data);
+  const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
   const sections = getNormalizedSections(data.sections);
   const syncedLabel = formatSyncDate(data.lastSyncedAt);
 
-  const githubProfileUrl = identity.username
-    ? `https://github.com/${encodeURIComponent(identity.username)}`
-    : null;
+  const secondaryLinks = socialLinks.filter((link) => link.key !== 'github');
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-slate-100 antialiased">
@@ -81,9 +81,9 @@ export default function BentoTemplate({ data }: TemplateProps) {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {githubProfileUrl && (
+              {identity.githubUrl && (
                 <a
-                  href={githubProfileUrl}
+                  href={identity.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
@@ -92,16 +92,17 @@ export default function BentoTemplate({ data }: TemplateProps) {
                   GitHub Profile &rarr;
                 </a>
               )}
-              {identity.blogUrl && (
+              {secondaryLinks.map((link) => (
                 <a
-                  href={identity.blogUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  key={link.key}
+                  href={link.href}
+                  target={link.isExternal ? '_blank' : undefined}
+                  rel={link.isExternal ? 'noopener noreferrer' : undefined}
                   className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08]"
                 >
-                  Website
+                  {link.label}
                 </a>
-              )}
+              ))}
             </div>
           </section>
 

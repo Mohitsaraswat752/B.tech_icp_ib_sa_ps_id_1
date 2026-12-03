@@ -61,10 +61,12 @@ export async function generateMetadata({
   }
 
   const identity = getPortfolioIdentity(portfolio);
-  const title = identity.displayName
+  const fallbackTitle = identity.displayName
     ? `${identity.displayName} — ${identity.headline}`
     : identity.headline;
+  const title = identity.seo.title || fallbackTitle;
   const description =
+    identity.seo.description ||
     identity.bio ||
     `Explore ${identity.displayName || slug}'s public GitHub projects and engineering profile.`;
   const avatarUrl = sanitizeUrl(portfolio.profile?.avatarUrl);

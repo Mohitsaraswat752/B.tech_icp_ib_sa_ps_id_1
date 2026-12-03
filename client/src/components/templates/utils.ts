@@ -9,6 +9,8 @@ import type {
 } from '@/types/portfolio';
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INTERNAL_SECTION_TYPES = new Set(['profile_meta', 'seo_meta']);
 
 /**
  * Sanitize untrusted text into plain text using DOMPurify in the browser
@@ -80,6 +82,17 @@ export function sanitizeUrl(raw?: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Validate a contact email address for safe mailto links.
+ */
+export function sanitizeEmail(raw?: string | null): string | null {
+  const clean = sanitizeText(raw);
+  if (!clean || !EMAIL_RE.test(clean)) {
+    return null;
+  }
+  return clean;
 }
 
 /**
@@ -191,7 +204,8 @@ export interface NormalizedSection {
 }
 
 /**
- * Normalize dynamic portfolio sections into safe renderable structures.
+ * Normalize dynamic portfolio sections into safe renderable structures,
+ * excluding internal editor metadata sections (profile_meta, seo_meta).
  */
 export function getNormalizedSections(sections?: PortfolioSection[]): NormalizedSection[] {
   if (!Array.isArray(sections)) {
@@ -199,6 +213,10 @@ export function getNormalizedSections(sections?: PortfolioSection[]): Normalized
   }
 
   return sections
+    .filter((section) => {
+      const typeKey = (section?.type || '').trim().toLowerCase();
+      return !INTERNAL_SECTION_TYPES.has(typeKey);
+    })
     .map((section, idx) => {
       const rawTitle = sanitizeText(section.title || section.type || `Section ${idx + 1}`);
       const title = rawTitle.replace(/[_-]+/g, ' ');
@@ -215,17 +233,85 @@ export function getNormalizedSections(sections?: PortfolioSection[]): Normalized
     .filter((section) => section.items.length > 0);
 }
 
+export interface ExtractedEditorMeta {
+  location: string;
+  socials: {
+    github: string | null;
+    linkedin: string | null;
+    twitter: string | null;
+    website: string | null;
+    email: string | null;
+  };
+  seo: {
+    title: string;
+    description: string;
+  };
+}
+
 /**
- * Derive clean display metadata from PortfolioData for headers and SEO.
+ * Extract editor-saved profile_meta and seo_meta entries from portfolio.sections.
+ */
+export function extractEditorMeta(sections?: PortfolioSection[]): ExtractedEditorMeta {
+  const list = Array.isArray(sections) ? sections : [];
+
+  const profileSection = list.find((s) => s?.type === 'profile_meta');
+  const rawProfile = profileSection?.items?.[0];
+  const profileObj =
+    rawProfile && typeof rawProfile === 'object'
+      ? (rawProfile as Record<string, unknown>)
+      : {};
+  const socialsObj =
+    profileObj.socials && typeof profileObj.socials === 'object'
+      ? (profileObj.socials as Record<string, unknown>)
+      : {};
+
+  const seoSection = list.find((s) => s?.type === 'seo_meta');
+  const rawSeo = seoSection?.items?.[0];
+  const seoObj =
+    rawSeo && typeof rawSeo === 'object' ? (rawSeo as Record<string, unknown>) : {};
+
+  return {
+    location:
+      typeof profileObj.location === 'string' ? sanitizeText(profileObj.location) : '',
+    socials: {
+      github:
+        typeof socialsObj.github === 'string' ? sanitizeUrl(socialsObj.github) : null,
+      linkedin:
+        typeof socialsObj.linkedin === 'string' ? sanitizeUrl(socialsObj.linkedin) : null,
+      twitter:
+        typeof socialsObj.twitter === 'string' ? sanitizeUrl(socialsObj.twitter) : null,
+      website:
+        typeof socialsObj.website === 'string' ? sanitizeUrl(socialsObj.website) : null,
+      email:
+        typeof socialsObj.email === 'string' ? sanitizeEmail(socialsObj.email) : null,
+    },
+    seo: {
+      title: typeof seoObj.title === 'string' ? sanitizeText(seoObj.title) : '',
+      description:
+        typeof seoObj.description === 'string' ? sanitizeText(seoObj.description) : '',
+    },
+  };
+}
+
+/**
+ * Derive clean display metadata from PortfolioData and editor profile_meta for headers and SEO.
  */
 export function getPortfolioIdentity(data: PortfolioData) {
-  const username = sanitizeText(data.profile?.username || data.username || data.slug || '');
-  const headline = extractEditableText(data.headline, data.profile?.name || username || 'Developer Portfolio');
+  const meta = extractEditorMeta(data.sections);
+  const githubHandle = sanitizeText(data.profile?.username || data.username || '');
+  const username = githubHandle || sanitizeText(data.slug || '');
+  const headline = extractEditableText(
+    data.headline,
+    data.profile?.name || username || 'Developer Portfolio'
+  );
   const displayName = sanitizeText(data.profile?.name) || headline;
   const bio = extractEditableText(data.bio, data.profile?.bio || '');
   const avatarUrl = sanitizeUrl(data.profile?.avatarUrl);
-  const location = sanitizeText(data.profile?.location);
-  const blogUrl = sanitizeUrl(data.profile?.blog);
+  const location = meta.location || sanitizeText(data.profile?.location);
+  const blogUrl = meta.socials.website || sanitizeUrl(data.profile?.blog);
+  const githubUrl =
+    meta.socials.github ||
+    (githubHandle ? `https://github.com/${encodeURIComponent(githubHandle)}` : null);
   const followers =
     typeof data.profile?.followers === 'number' ? data.profile.followers : undefined;
   const publicRepos =
@@ -239,9 +325,51 @@ export function getPortfolioIdentity(data: PortfolioData) {
     avatarUrl,
     location,
     blogUrl,
+    githubUrl,
+    socials: {
+      github: githubUrl,
+      linkedin: meta.socials.linkedin,
+      twitter: meta.socials.twitter,
+      website: blogUrl,
+      email: meta.socials.email,
+    },
+    seo: meta.seo,
     followers,
     publicRepos,
   };
+}
+
+export interface SocialLinkItem {
+  key: 'github' | 'linkedin' | 'twitter' | 'website' | 'email';
+  label: string;
+  cliLabel: string;
+  href: string;
+  isExternal: boolean;
+}
+
+/**
+ * Build an ordered list of sanitized social/contact links for templates.
+ */
+export function getSocialLinks(
+  socials: ReturnType<typeof getPortfolioIdentity>['socials']
+): SocialLinkItem[] {
+  const items: SocialLinkItem[] = [];
+  if (socials.github) {
+    items.push({ key: 'github', label: 'GitHub', cliLabel: '[OPEN:github]', href: socials.github, isExternal: true });
+  }
+  if (socials.linkedin) {
+    items.push({ key: 'linkedin', label: 'LinkedIn', cliLabel: '[OPEN:linkedin]', href: socials.linkedin, isExternal: true });
+  }
+  if (socials.twitter) {
+    items.push({ key: 'twitter', label: 'X / Twitter', cliLabel: '[OPEN:x]', href: socials.twitter, isExternal: true });
+  }
+  if (socials.website) {
+    items.push({ key: 'website', label: 'Website', cliLabel: '[OPEN:website]', href: socials.website, isExternal: true });
+  }
+  if (socials.email) {
+    items.push({ key: 'email', label: 'Email', cliLabel: '[MAILTO]', href: `mailto:${socials.email}`, isExternal: false });
+  }
+  return items;
 }
 
 export function formatSyncDate(value?: string | Date | null): string | null {

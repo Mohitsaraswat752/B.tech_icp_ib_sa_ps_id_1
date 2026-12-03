@@ -6,6 +6,7 @@ import {
   getLanguageEntries,
   getNormalizedSections,
   getPortfolioIdentity,
+  getSocialLinks,
   getVisibleProjects,
   resolveAccentColor,
   sanitizeText,
@@ -19,6 +20,7 @@ export interface TemplateProps {
 export default function TerminalTemplate({ data }: TemplateProps) {
   const accent = resolveAccentColor(data.theme?.accent, '#A3E635');
   const identity = getPortfolioIdentity(data);
+  const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
   const languages = getLanguageEntries(data.languages, 6);
   const sections = getNormalizedSections(data.sections);
@@ -103,17 +105,25 @@ export default function TerminalTemplate({ data }: TemplateProps) {
                         [--followers={identity.followers}]
                       </span>
                     )}
-                    {identity.blogUrl && (
-                      <a
-                        href={identity.blogUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded border px-2.5 py-1 transition hover:bg-white/5"
-                        style={{ borderColor: `${accent}88`, color: accent }}
-                      >
-                        [OPEN:website]
-                      </a>
-                    )}
+                    {socialLinks.map((link) => {
+                      const highlighted = link.key === 'github' || link.key === 'website';
+                      return (
+                        <a
+                          key={link.key}
+                          href={link.href}
+                          target={link.isExternal ? '_blank' : undefined}
+                          rel={link.isExternal ? 'noopener noreferrer' : undefined}
+                          className={
+                            highlighted
+                              ? 'rounded border px-2.5 py-1 transition hover:bg-white/5'
+                              : 'rounded border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-slate-200 transition hover:border-slate-500'
+                          }
+                          style={highlighted ? { borderColor: `${accent}88`, color: accent } : undefined}
+                        >
+                          {link.cliLabel}
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
