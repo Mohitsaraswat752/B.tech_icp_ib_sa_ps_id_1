@@ -37,3 +37,14 @@ export function isEligibleRepo(repo) {
   }
   return true;
 }
+
+/**
+ * Compute logarithmic star contribution: 30 * (Math.log10(stars + 1) / Math.log10(101)).
+ * @param {object} repo
+ * @returns {number}
+ */
+export function computeStarScore(repo) {
+  const rawStars = Number(repo?.stars ?? repo?.stargazers_count ?? 0);
+  const stars = Number.isFinite(rawStars) && rawStars > 0 ? rawStars : 0;
+  return 30 * (Math.log10(stars + 1) / Math.log10(101));
+}
