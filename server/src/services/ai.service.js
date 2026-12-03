@@ -336,3 +336,61 @@ export function buildFallbackPortfolioCopy(profile = {}, repos = [], languages =
     projects,
   };
 }
+
+/**
+ * Generate portfolio headline, bio, and project copy using Gemini with strict Zod validation.
+ * Retries once on invalid JSON, schema violation, or API error; on second failure,
+ * returns clean fallback text derived from profile.bio and repo.description.
+ *
+ * @param {object} profileOrInput
+ * @param {Array<object>} [candidateReposWithReadmes]
+ * @returns {Promise<{ bio: string, headline: string, projects: Array<{ repoId: number, description: string, tags: string[] }> }>}
+ */
+export async function generatePortfolioCopy(
+  profileOrInput,
+  candidateReposWithReadmes
+) {
+  const { profile, repos, languages } = normalizeGenerationInput(
+    profileOrInput,
+    candidateReposWithReadmes
+  );
+
+  const client = getGenAIClient();
+  if (!client || repos.length === 0) {
+    return buildFallbackPortfolioCopy(profile, repos, languages);
+  }
+
+  const systemInstruction = await loadSystemPrompt();
+  const userPrompt = buildUserPrompt({ profile, repos, languages });
+  const maxAttempts = 2;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const promptForAttempt =
+        attempt === 1
+          ? userPrompt
+          : `${userPrompt}\n\nIMPORTANT: Your previous response failed strict JSON/schema validation. Return valid JSON only with each project description <= 220 characters and 1 to 5 tags.`;
+
+      return await requestPortfolioCopyFromGemini(
+        client,
+        systemInstruction,
+        promptForAttempt
+      );
+    } catch (err) {
+      if (attempt === maxAttempts) {
+        return buildFallbackPortfolioCopy(profile, repos, languages);
+      }
+    }
+  }
+
+  return buildFallbackPortfolioCopy(profile, repos, languages);
+}
+
+export default {
+  loadSystemPrompt,
+  projectCopySchema,
+  portfolioCopySchema,
+  parseAndValidatePortfolioCopy,
+  buildFallbackPortfolioCopy,
+  generatePortfolioCopy,
+};
