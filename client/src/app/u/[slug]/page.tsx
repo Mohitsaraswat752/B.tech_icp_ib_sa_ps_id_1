@@ -2,6 +2,7 @@ import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { TemplateRenderer } from '@/components/templates/TemplateRenderer';
+import PublicActionBar from '@/components/templates/PublicActionBar';
 import {
   getPortfolioIdentity,
   sanitizeUrl,
@@ -114,5 +115,10 @@ export default async function PublicPortfolioPage({
     notFound();
   }
 
-  return <TemplateRenderer data={portfolio} />;
+  return (
+    <div className="relative">
+      <PublicActionBar data={portfolio} slug={slug} />
+      <TemplateRenderer data={portfolio} />
+    </div>
+  );
 }

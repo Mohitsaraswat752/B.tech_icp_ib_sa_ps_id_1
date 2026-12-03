@@ -10,6 +10,7 @@ import {
   getSocialLinks,
   getVisibleProjects,
   resolveAccentColor,
+  resolveLightSurfaceAccent,
   sanitizeText,
   sanitizeUrl,
 } from './utils';
@@ -21,6 +22,7 @@ export interface TemplateProps {
 
 export default function MinimalTemplate({ data, theme }: TemplateProps) {
   const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#4F46E5');
+  const readableAccent = resolveLightSurfaceAccent(accent);
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
@@ -41,13 +43,14 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
               {identity.avatarUrl ? (
                 <img
                   src={identity.avatarUrl}
-                  alt={identity.displayName}
+                  alt={`${identity.displayName} GitHub profile avatar`}
                   className="h-16 w-16 shrink-0 rounded-full border border-neutral-200 object-cover"
                 />
               ) : (
                 <div
                   className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white font-serif text-xl font-semibold"
-                  style={{ color: accent }}
+                  style={{ color: readableAccent }}
+                  aria-hidden="true"
                 >
                   {identity.displayName.slice(0, 1).toUpperCase()}
                 </div>
@@ -56,7 +59,7 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
               <div className="min-w-0">
                 <p
                   className="text-xs font-semibold uppercase tracking-[0.2em]"
-                  style={{ color: accent }}
+                  style={{ color: readableAccent }}
                 >
                   {identity.username ? `@${identity.username}` : 'Portfolio'}
                 </p>
@@ -66,7 +69,7 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-500">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-600">
               {identity.location && <span>{identity.location}</span>}
               {typeof identity.publicRepos === 'number' && (
                 <span>{identity.publicRepos} repositories</span>
@@ -80,8 +83,9 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                   href={link.href}
                   target={link.isExternal ? '_blank' : undefined}
                   rel={link.isExternal ? 'noopener noreferrer' : undefined}
-                  className="font-medium underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-900"
-                  style={link.key === 'website' ? { textDecorationColor: accent } : undefined}
+                  aria-label={`${link.label} for ${identity.displayName}`}
+                  className="rounded-sm font-medium text-neutral-800 underline decoration-neutral-400 underline-offset-4 transition hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                  style={link.key === 'website' ? { textDecorationColor: readableAccent } : undefined}
                 >
                   {link.label}
                 </a>
@@ -110,13 +114,13 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
               >
                 Selected Works
               </h2>
-              <span className="text-xs uppercase tracking-widest text-neutral-400">
+              <span className="text-xs uppercase tracking-widest text-neutral-600">
                 {projects.length} {projects.length === 1 ? 'Project' : 'Projects'}
               </span>
             </div>
 
             {projects.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-500">
+              <p className="rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-600">
                 No public projects selected for display.
               </p>
             ) : (
@@ -175,7 +179,8 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                               slug={data.slug}
                               projectId={project.repoId ?? title}
                               href={repoUrl}
-                              className="text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-950"
+                              ariaLabel={`Source code for ${title}`}
+                              className="rounded-sm text-neutral-800 underline decoration-neutral-400 underline-offset-4 transition hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
                             >
                               Source Code &rarr;
                             </ProjectLinkTracker>
@@ -185,8 +190,9 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                               slug={data.slug}
                               projectId={project.repoId ?? title}
                               href={liveUrl}
-                              className="underline underline-offset-4 transition hover:opacity-80"
-                              style={{ color: accent }}
+                              ariaLabel={`Live demo for ${title}`}
+                              className="rounded-sm underline underline-offset-4 transition hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                              style={{ color: readableAccent }}
                             >
                               Live Demo &rarr;
                             </ProjectLinkTracker>
@@ -217,7 +223,7 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                   <div key={lang.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-neutral-700">
                       <span>{lang.name}</span>
-                      <span className="tabular-nums text-neutral-500">{lang.percentage}%</span>
+                      <span className="tabular-nums text-neutral-600">{lang.percentage}%</span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
                       <div
@@ -254,8 +260,8 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium underline underline-offset-4"
-                        style={{ color: accent }}
+                        className="rounded-sm font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                        style={{ color: readableAccent }}
                       >
                         {item.label}
                       </a>
@@ -287,7 +293,7 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
         </main>
 
         {/* Required Footer */}
-        <footer className="flex flex-col items-start justify-between gap-2 border-t border-neutral-200 pt-8 text-xs text-neutral-500 sm:flex-row sm:items-center">
+        <footer className="flex flex-col items-start justify-between gap-2 border-t border-neutral-200 pt-8 text-xs text-neutral-600 sm:flex-row sm:items-center">
           <p>Generated from public GitHub data.</p>
           {syncedLabel && <p>Last synced {syncedLabel}</p>}
         </footer>

@@ -53,6 +53,21 @@ export interface PortfolioTheme {
 
 export type LanguageBreakdown = Record<string, number>;
 
+export interface ContributionDay {
+  date: string;
+  contributionCount: number;
+  color?: string;
+}
+
+export interface ContributionWeek {
+  contributionDays: ContributionDay[];
+}
+
+export interface PortfolioContributions {
+  totalContributions?: number;
+  weeks?: ContributionWeek[];
+}
+
 export interface PortfolioData {
   _id?: string;
   username?: string;
@@ -63,6 +78,7 @@ export interface PortfolioData {
   bio: EditableText | string;
   projects: PortfolioProject[];
   languages?: LanguageBreakdown;
+  contributions?: PortfolioContributions;
   sections: PortfolioSection[];
   templateId?: TemplateId | string;
   theme?: PortfolioTheme;

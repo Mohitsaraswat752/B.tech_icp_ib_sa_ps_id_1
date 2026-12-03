@@ -124,7 +124,55 @@ const TEMPLATE_CARDS: Array<{
   },
 ];
 
-const QUICK_EXAMPLES = ['torvalds', 'gaearon', 'sindresorhus'];
+const QUICK_EXAMPLES = [
+  { username: 'torvalds', role: 'Linux & Git Creator' },
+  { username: 'gaearon', role: 'React Core' },
+  { username: 'sindresorhus', role: 'Open Source Maintainer' },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Connect a GitHub Handle',
+    description:
+      'Enter any public username. Our ETag-cached gateway reads public profile stats, repositories, and top READMEs without burning quota.',
+  },
+  {
+    step: '02',
+    title: 'Score & Generate Copy',
+    description:
+      'Repositories are ranked deterministically by stars, recency, and README depth, then turned into concise developer bios and tags.',
+  },
+  {
+    step: '03',
+    title: 'Customize, Export & Publish',
+    description:
+      'Switch between Minimal, Bento, and Terminal, pick your accent color, download static HTML or ATS PDF, and publish to /u/your-slug.',
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    question: 'Do I need to sign up just to preview a GitHub portfolio?',
+    answer:
+      'No. Enter any public GitHub username above to generate a live preview across all 3 templates and 4 accent colors before creating an account.',
+  },
+  {
+    question: 'Will re-syncing GitHub overwrite my manual edits?',
+    answer:
+      'No. Every edited headline, bio, or project description is flagged with isEdited: true so subsequent GitHub syncs preserve your custom copy.',
+  },
+  {
+    question: 'Can I switch templates or export my portfolio after publishing?',
+    answer:
+      'Yes. You can switch between Minimal, Bento, and Terminal anytime in the studio editor, and visitors or creators can export a self-contained static index.html or ATS resume PDF.',
+  },
+  {
+    question: 'How fast are repeat generations and public SSR pages?',
+    answer:
+      'GitHub snapshots are cached in MongoDB with a 24-hour TTL and conditional ETags, while public /u/[slug] routes render server-side with dynamic Open Graph cards.',
+  },
+];
 
 function parseGitHubUsername(raw: string): string {
   const trimmed = raw.trim();
@@ -144,6 +192,7 @@ export default function LandingPage() {
   const [usernameInput, setUsernameInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [activeTemplate, setActiveTemplate] = useState<TemplateId>('bento');
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   function handleGenerate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -200,8 +249,14 @@ export default function LandingPage() {
           </Link>
 
           <nav className="flex items-center gap-3 text-xs font-medium sm:gap-5 sm:text-sm">
+            <a href="#how-it-works" className="hidden text-slate-300 transition hover:text-white sm:inline">
+              How it works
+            </a>
             <a href="#templates" className="text-slate-300 transition hover:text-white">
               Templates
+            </a>
+            <a href="#faq" className="hidden text-slate-300 transition hover:text-white sm:inline">
+              FAQ
             </a>
             <Link href="/login" className="text-slate-300 transition hover:text-white">
               Log in
@@ -279,15 +334,19 @@ export default function LandingPage() {
 
             {/* Quick-try usernames */}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
-              <span>Try an example:</span>
+              <span>Quick-launch demo:</span>
               {QUICK_EXAMPLES.map((sample) => (
                 <button
-                  key={sample}
+                  key={sample.username}
                   type="button"
-                  onClick={() => router.push(`/preview/${sample}`)}
+                  onClick={() =>
+                    router.push(
+                      `/preview/${sample.username}?template=${encodeURIComponent(activeTemplate)}`
+                    )
+                  }
                   className="cursor-pointer rounded-lg border border-white/10 bg-[#151922] px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-[#A3E635]/60 hover:text-[#A3E635]"
                 >
-                  @{sample}
+                  @{sample.username}
                 </button>
               ))}
             </div>
@@ -393,9 +452,135 @@ export default function LandingPage() {
                 <TemplateRenderer data={previewData} />
               </div>
             </div>
+
+            {/* Sample Demo Quick-Launch Bar */}
+            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/10 bg-[#151922] p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Launch a live {activeCard.name} preview
+                </p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Test real GitHub snapshots in one click with the active template.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_EXAMPLES.map((sample) => (
+                  <Link
+                    key={sample.username}
+                    href={`/preview/${sample.username}?template=${encodeURIComponent(activeTemplate)}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0B0D12] px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-[#A3E635]/60 hover:text-[#A3E635]"
+                  >
+                    <span className="font-mono">@{sample.username}</span>
+                    <span className="text-slate-500">· {sample.role}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works (3 Steps) */}
+        <section
+          id="how-it-works"
+          className="border-t border-white/10 bg-[#0B0D12] py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#A3E635]">
+                How It Works
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                From raw repositories to a live URL in 3 steps.
+              </h2>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {HOW_IT_WORKS_STEPS.map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-2xl border border-white/10 bg-[#151922] p-6"
+                >
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5]/20 font-mono text-xs font-bold text-[#A3E635]">
+                    {item.step}
+                  </span>
+                  <h3 className="mt-4 text-lg font-bold text-white">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Accordion Section */}
+        <section
+          id="faq"
+          className="border-t border-white/10 bg-[#0D1017] py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="text-center">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#A3E635]">
+                FAQ
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="mt-8 space-y-3">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaqIndex === idx;
+                const panelId = `faq-panel-${idx}`;
+                return (
+                  <div
+                    key={item.question}
+                    className="overflow-hidden rounded-2xl border border-white/10 bg-[#151922]"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-white transition hover:bg-white/[0.02] sm:text-base"
+                    >
+                      <span>{item.question}</span>
+                      <span
+                        className="shrink-0 font-mono text-lg text-[#A3E635]"
+                        aria-hidden="true"
+                      >
+                        {isOpen ? '−' : '+'}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div
+                        id={panelId}
+                        className="border-t border-white/10 px-5 py-4 text-sm leading-relaxed text-slate-300"
+                      >
+                        {item.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-white/10 bg-[#0B0D12] py-8 text-xs text-slate-400">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center sm:px-6">
+          <p>GitFolio AI — Built for developers from public GitHub data.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/login" className="hover:text-white">
+              Log in
+            </Link>
+            <Link href="/signup" className="text-[#A3E635] hover:underline">
+              Claim Portfolio
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import React from 'react';
 import LanguageDonut from '@/components/charts/LanguageDonut';
+import ContributionHeatmap from '@/components/charts/ContributionHeatmap';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
 import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatSyncDate,
+  getContrastTextColor,
   getNormalizedSections,
   getPortfolioIdentity,
   getSocialLinks,
@@ -21,6 +23,7 @@ export interface TemplateProps {
 
 export default function BentoTemplate({ data, theme }: TemplateProps) {
   const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#4F46E5');
+  const accentTextColor = getContrastTextColor(accent);
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
@@ -40,14 +43,15 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
               {identity.avatarUrl ? (
                 <img
                   src={identity.avatarUrl}
-                  alt={identity.displayName}
+                  alt={`${identity.displayName} GitHub profile avatar`}
                   className="h-20 w-20 shrink-0 rounded-2xl border-2 object-cover"
                   style={{ borderColor: accent }}
                 />
               ) : (
                 <div
-                  className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold text-white"
-                  style={{ backgroundColor: accent }}
+                  className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold"
+                  style={{ backgroundColor: accent, color: accentTextColor }}
+                  aria-hidden="true"
                 >
                   {identity.displayName.slice(0, 1).toUpperCase()}
                 </div>
@@ -57,8 +61,8 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   {identity.username && (
                     <span
-                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                      style={{ backgroundColor: accent }}
+                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      style={{ backgroundColor: accent, color: accentTextColor }}
                     >
                       @{identity.username}
                     </span>
@@ -88,8 +92,9 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                   href={identity.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
-                  style={{ backgroundColor: accent }}
+                  aria-label={`GitHub profile for ${identity.displayName}`}
+                  className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-semibold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  style={{ backgroundColor: accent, color: accentTextColor }}
                 >
                   GitHub Profile &rarr;
                 </a>
@@ -100,7 +105,8 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                   href={link.href}
                   target={link.isExternal ? '_blank' : undefined}
                   rel={link.isExternal ? 'noopener noreferrer' : undefined}
-                  className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08]"
+                  aria-label={`${link.label} for ${identity.displayName}`}
+                  className="inline-flex items-center rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {link.label}
                 </a>
@@ -189,7 +195,7 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:opacity-90"
+                              className="rounded-sm text-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                             >
                               {item.label}
                             </a>
@@ -221,6 +227,21 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
               </div>
             </section>
           )}
+
+          {/* Contribution Heatmap Card */}
+          <section className="rounded-2xl border border-white/10 bg-[#151922] p-6 md:col-span-12">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Contribution Activity
+              </h2>
+              <span className="text-xs text-slate-400">52-Week Grid</span>
+            </div>
+            <ContributionHeatmap
+              contributions={data.contributions}
+              accent={accent}
+              variant="bento"
+            />
+          </section>
 
           {/* Projects Section */}
           <section className="md:col-span-12">
@@ -289,7 +310,8 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                               slug={data.slug}
                               projectId={project.repoId ?? title}
                               href={repoUrl}
-                              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/[0.09]"
+                              ariaLabel={`Repository for ${title}`}
+                              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                             >
                               Repository
                             </ProjectLinkTracker>
@@ -299,8 +321,9 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                               slug={data.slug}
                               projectId={project.repoId ?? title}
                               href={liveUrl}
-                              className="rounded-lg px-3 py-1.5 text-white transition hover:opacity-90"
-                              style={{ backgroundColor: accent }}
+                              ariaLabel={`Live demo for ${title}`}
+                              className="rounded-lg px-3 py-1.5 font-semibold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                              style={{ backgroundColor: accent, color: accentTextColor }}
                             >
                               Live Demo
                             </ProjectLinkTracker>
