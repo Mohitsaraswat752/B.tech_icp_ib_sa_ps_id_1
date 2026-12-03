@@ -41,3 +41,29 @@ export async function loadSystemPrompt() {
   cachedSystemPrompt = DEFAULT_SYSTEM_PROMPT;
   return cachedSystemPrompt;
 }
+
+const MAX_PROJECT_DESC_LENGTH = 220;
+const MIN_PROJECT_TAGS = 1;
+const MAX_PROJECT_TAGS = 5;
+
+export const projectCopySchema = z.object({
+  repoId: z.coerce.number().int(),
+  description: z
+    .string()
+    .trim()
+    .min(1, 'Project description cannot be empty')
+    .max(
+      MAX_PROJECT_DESC_LENGTH,
+      `Project description must be at most ${MAX_PROJECT_DESC_LENGTH} characters`
+    ),
+  tags: z
+    .array(z.string().trim().min(1))
+    .min(MIN_PROJECT_TAGS, 'Each project requires at least 1 tag')
+    .max(MAX_PROJECT_TAGS, 'Each project can have at most 5 tags'),
+});
+
+export const portfolioCopySchema = z.object({
+  bio: z.string().trim(),
+  headline: z.string().trim().min(1, 'Headline cannot be empty'),
+  projects: z.array(projectCopySchema),
+});
