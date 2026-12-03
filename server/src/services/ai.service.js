@@ -251,3 +251,88 @@ async function requestPortfolioCopyFromGemini(client, systemInstruction, content
 
   return parseAndValidatePortfolioCopy(response?.text);
 }
+
+function truncateAtBoundary(text, maxLength) {
+  const clean = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+  if (!clean) {
+    return '';
+  }
+  if (clean.length <= maxLength) {
+    return clean;
+  }
+  const slice = clean.slice(0, maxLength - 3);
+  const lastSpace = slice.lastIndexOf(' ');
+  const base = lastSpace > Math.floor(maxLength * 0.5) ? slice.slice(0, lastSpace) : slice;
+  return `${base.trim()}...`;
+}
+
+function extractFallbackTags(repo) {
+  const rawTags = [];
+  if (repo?.language && typeof repo.language === 'string') {
+    rawTags.push(repo.language.trim());
+  }
+  if (Array.isArray(repo?.topics)) {
+    for (const topic of repo.topics) {
+      if (typeof topic === 'string' && topic.trim()) {
+        rawTags.push(topic.trim());
+      }
+    }
+  }
+
+  const deduped = [...new Set(rawTags.filter(Boolean))].slice(0, MAX_PROJECT_TAGS);
+  return deduped.length > 0 ? deduped : ['Software'];
+}
+
+/**
+ * Construct clean, Zod-compliant fallback portfolio copy directly from GitHub profile and repo metadata.
+ * Ensures generation never crashes even if Gemini API fails twice or no API key is configured.
+ * @param {object} profile
+ * @param {Array<object>} repos
+ * @param {Record<string, number>} [languages={}]
+ * @returns {{ bio: string, headline: string, projects: Array<{ repoId: number, description: string, tags: string[] }> }}
+ */
+export function buildFallbackPortfolioCopy(profile = {}, repos = [], languages = {}) {
+  const displayName =
+    (typeof profile?.name === 'string' && profile.name.trim()) ||
+    (typeof profile?.username === 'string' && profile.username.trim()) ||
+    (typeof profile?.login === 'string' && profile.login.trim()) ||
+    'Software Developer';
+
+  const topLangs = Object.entries(languages || {})
+    .filter(([, count]) => typeof count === 'number' && count > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([lang]) => lang);
+
+  const headline =
+    topLangs.length > 0
+      ? `${displayName} — ${topLangs.join(' & ')} Engineer`
+      : `${displayName} — Software Engineer`;
+
+  const rawBio = typeof profile?.bio === 'string' ? profile.bio.trim() : '';
+  const bio =
+    rawBio ||
+    (topLangs.length > 0
+      ? `Software engineer building open-source tools and applications with ${topLangs.join(', ')}.`
+      : 'Software engineer building open-source projects and developer tools.');
+
+  const projects = (Array.isArray(repos) ? repos : []).map((repo) => {
+    const repoId = Number(repo?.id ?? repo?.repoId ?? 0);
+    const rawDesc =
+      typeof repo?.description === 'string' && repo.description.trim()
+        ? repo.description.trim()
+        : `${repo?.name || 'Project'} — open-source ${repo?.language || 'software'} repository.`;
+
+    return {
+      repoId: Number.isFinite(repoId) ? repoId : 0,
+      description: truncateAtBoundary(rawDesc, MAX_PROJECT_DESC_LENGTH),
+      tags: extractFallbackTags(repo),
+    };
+  });
+
+  return {
+    bio,
+    headline,
+    projects,
+  };
+}
