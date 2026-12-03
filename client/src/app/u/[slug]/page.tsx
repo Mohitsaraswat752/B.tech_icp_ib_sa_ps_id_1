@@ -2,11 +2,11 @@ import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { TemplateRenderer } from '@/components/templates/TemplateRenderer';
+import PublicActionBar from '@/components/templates/PublicActionBar';
 import {
   getPortfolioIdentity,
   sanitizeUrl,
 } from '@/components/templates/utils';
-import { buildPortfolioStaticHtml } from '@/utils/exportStaticHtml';
 import type { ApiResponse, PortfolioData } from '@/types/portfolio';
 
 export const dynamic = 'force-dynamic';
@@ -115,21 +115,9 @@ export default async function PublicPortfolioPage({
     notFound();
   }
 
-  const staticHtmlDataUri = `data:text/html;charset=utf-8,${encodeURIComponent(
-    buildPortfolioStaticHtml(portfolio)
-  )}`;
-
   return (
     <div className="relative">
-      <div className="fixed right-4 top-4 z-40">
-        <a
-          href={staticHtmlDataUri}
-          download="index.html"
-          className="inline-flex items-center rounded-xl border border-white/15 bg-[#151922]/90 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-[#A3E635]/60 hover:text-[#A3E635]"
-        >
-          Export HTML
-        </a>
-      </div>
+      <PublicActionBar data={portfolio} slug={slug} />
       <TemplateRenderer data={portfolio} />
     </div>
   );
