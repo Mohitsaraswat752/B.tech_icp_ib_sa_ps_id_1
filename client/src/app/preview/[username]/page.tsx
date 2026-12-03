@@ -23,6 +23,13 @@ const TEMPLATE_OPTIONS: Array<{ id: TemplateId; label: string }> = [
   { id: 'terminal', label: 'Terminal' },
 ];
 
+const ACCENT_OPTIONS: Array<{ hex: string; label: string }> = [
+  { hex: '#4F46E5', label: 'Indigo' },
+  { hex: '#A3E635', label: 'Lime' },
+  { hex: '#06B6D4', label: 'Cyan' },
+  { hex: '#F43F5E', label: 'Rose' },
+];
+
 type PreviewFetchResult = {
   ok: boolean;
   status: number;
@@ -130,6 +137,7 @@ export default function PreviewUsernamePage() {
 
   const [portfolio, setPortfolio] = useState<PortfolioData | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('bento');
+  const [selectedAccent, setSelectedAccent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [previewWarning, setPreviewWarning] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<{
@@ -210,6 +218,11 @@ export default function PreviewUsernamePage() {
     void fetchPreview();
   }, [fetchPreview]);
 
+  const activeAccent =
+    selectedAccent ??
+    portfolio?.theme?.accent ??
+    (selectedTemplate === 'terminal' ? '#A3E635' : '#4F46E5');
+
   const claimHref = `/signup?username=${encodeURIComponent(username)}`;
 
   return (
@@ -230,31 +243,60 @@ export default function PreviewUsernamePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {/* Template Switcher for live preview */}
+            {/* Template & Accent Switchers for live preview */}
             {portfolio && (
-              <div
-                className="inline-flex rounded-xl border border-white/10 bg-[#151922] p-1"
-                role="group"
-                aria-label="Preview template switcher"
-              >
-                {TEMPLATE_OPTIONS.map((option) => {
-                  const active = selectedTemplate === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setSelectedTemplate(option.id)}
-                      className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                        active
-                          ? 'bg-[#4F46E5] text-white'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <>
+                <div
+                  className="inline-flex rounded-xl border border-white/10 bg-[#151922] p-1"
+                  role="group"
+                  aria-label="Preview template switcher"
+                >
+                  {TEMPLATE_OPTIONS.map((option) => {
+                    const active = selectedTemplate === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSelectedTemplate(option.id)}
+                        className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                          active
+                            ? 'bg-[#4F46E5] text-white'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#151922] px-2.5 py-1.5"
+                  role="group"
+                  aria-label="Preview accent color switcher"
+                >
+                  {ACCENT_OPTIONS.map((swatch) => {
+                    const isActive =
+                      activeAccent.toLowerCase() === swatch.hex.toLowerCase();
+                    return (
+                      <button
+                        key={swatch.hex}
+                        type="button"
+                        title={`${swatch.label} (${swatch.hex})`}
+                        aria-label={`Set accent color to ${swatch.label}`}
+                        aria-pressed={isActive}
+                        onClick={() => setSelectedAccent(swatch.hex)}
+                        className={`h-4 w-4 cursor-pointer rounded-full border transition ${
+                          isActive
+                            ? 'scale-110 border-white ring-2 ring-white/40'
+                            : 'border-white/20 opacity-80 hover:scale-105 hover:opacity-100'
+                        }`}
+                        style={{ backgroundColor: swatch.hex }}
+                      />
+                    );
+                  })}
+                </div>
+              </>
             )}
 
             <Link
@@ -340,9 +382,7 @@ export default function PreviewUsernamePage() {
               templateId: selectedTemplate,
               theme: {
                 ...portfolio.theme,
-                accent:
-                  portfolio.theme?.accent ||
-                  (selectedTemplate === 'terminal' ? '#A3E635' : '#4F46E5'),
+                accent: activeAccent,
               },
             }}
           />
