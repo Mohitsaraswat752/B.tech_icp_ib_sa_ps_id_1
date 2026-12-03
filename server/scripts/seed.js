@@ -286,4 +286,212 @@ const CREATOR_SEEDS = [
       },
     ],
   },
+  {
+    user: {
+      name: 'Rohan Kulkarni',
+      email: 'creator3@demo.com',
+      password: 'Demo@123',
+      githubUsername: 'rohan-cli',
+      role: 'CREATOR',
+    },
+    slug: 'rohan-cli',
+    templateId: 'terminal',
+    theme: {
+      accent: '#A3E635',
+      mode: 'dark',
+      fontPair: 'mono-terminal',
+    },
+    headline: 'DevTools, Compilers & Terminal Productivity Engineer',
+    bio: 'Crafting fast CLI utilities, language servers, and zero-dependency developer workflows in Rust, C, and Node.js.',
+    profile: {
+      name: 'Rohan Kulkarni',
+      bio: 'CLI & compiler tooling builder shipping fast terminal applications.',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/303003?v=4',
+      location: 'Pune, India',
+      blog: 'https://rohancli.dev',
+      followers: 530,
+      publicRepos: 41,
+    },
+    languages: {
+      Rust: 18,
+      C: 9,
+      TypeScript: 8,
+      Shell: 6,
+    },
+    repos: [
+      {
+        id: 303001,
+        name: 'tty-mux',
+        description: 'Lightweight terminal multiplexer in Rust with vim keybindings and JSON session state.',
+        homepage: 'https://tty-mux.dev',
+        stars: 640,
+        forks: 52,
+        language: 'Rust',
+        topics: ['Rust', 'Terminal', 'TUI', 'POSIX'],
+        isFork: false,
+        archived: false,
+        pushedAt: daysAgo(2),
+        readmeExcerpt: 'Fast PTY multiplexer with persistent layouts and scriptable IPC.',
+      },
+      {
+        id: 303002,
+        name: 'env-vault',
+        description: 'Encrypted local .env secrets manager using age keys and shell hooks.',
+        homepage: 'https://env-vault.sh',
+        stars: 295,
+        forks: 21,
+        language: 'Rust',
+        topics: ['Security', 'CLI', 'Rust', 'DevTools'],
+        isFork: false,
+        archived: false,
+        pushedAt: daysAgo(15),
+        readmeExcerpt: 'Zero-config per-directory secret injection for bash, zsh, and fish.',
+      },
+      {
+        id: 303003,
+        name: 'mini-lsp',
+        description: 'Educational Language Server Protocol implementation for custom config DSLs.',
+        homepage: '',
+        stars: 162,
+        forks: 18,
+        language: 'TypeScript',
+        topics: ['LSP', 'Compilers', 'TypeScript', 'AST'],
+        isFork: false,
+        archived: false,
+        pushedAt: daysAgo(34),
+        readmeExcerpt: 'Incremental parser diagnostics, hover docs, and jump-to-definition.',
+      },
+      {
+        id: 303004,
+        name: 'git-pulse',
+        description: 'Terminal commit velocity and contributor heatmap analyzer for local git repos.',
+        homepage: '',
+        stars: 98,
+        forks: 11,
+        language: 'C',
+        topics: ['Git', 'C', 'CLI', 'Analytics'],
+        isFork: false,
+        archived: false,
+        pushedAt: daysAgo(58),
+        readmeExcerpt: 'Single-binary git log analyzer rendering ANSI sparklines.',
+      },
+    ],
+    sections: [
+      {
+        type: 'skills',
+        items: [
+          { title: 'Core Stack', tags: ['Rust', 'C', 'TypeScript', 'Shell'] },
+          { title: 'Tooling', tags: ['LLVM', 'LSP', 'POSIX', 'Git Internals'] },
+        ],
+      },
+    ],
+  },
 ];
+
+/**
+ * Upsert Admin and Creator users along with realistic Snapshot and PUBLISHED Portfolio records.
+ * @returns {Promise<{ adminId: any, creators: Array<{ email: string, slug: string, templateId: string }> }>}
+ */
+export async function seedDatabase() {
+  const adminPasswordHash = await hashPassword(ADMIN_SEED.password);
+  const adminUser = await User.findOneAndUpdate(
+    { email: ADMIN_SEED.email },
+    {
+      $set: {
+        name: ADMIN_SEED.name,
+        email: ADMIN_SEED.email,
+        passwordHash: adminPasswordHash,
+        role: ADMIN_SEED.role,
+        isActive: ADMIN_SEED.isActive,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  const creatorPasswordHash = await hashPassword('Demo@123');
+  const seededCreators = [];
+
+  for (const entry of CREATOR_SEEDS) {
+    const user = await User.findOneAndUpdate(
+      { email: entry.user.email },
+      {
+        $set: {
+          name: entry.user.name,
+          email: entry.user.email,
+          passwordHash: creatorPasswordHash,
+          githubUsername: entry.user.githubUsername,
+          role: entry.user.role,
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    const now = new Date();
+    await Snapshot.deleteMany({ githubUsername: entry.user.githubUsername });
+    const snapshot = await Snapshot.create({
+      githubUsername: entry.user.githubUsername,
+      profile: entry.profile,
+      repos: entry.repos,
+      languages: entry.languages,
+      etags: { profile: `W/"seed-${entry.slug}-profile"` },
+      fetchedAt: now,
+      expiresAt: futureExpiry(),
+    });
+
+    const projects = mapSnapshotReposToPortfolioProjects(
+      entry.user.githubUsername,
+      entry.repos
+    );
+
+    await Portfolio.findOneAndUpdate(
+      { ownerId: user._id },
+      {
+        $set: {
+          ownerId: user._id,
+          slug: entry.slug,
+          status: 'PUBLISHED',
+          headline: { value: entry.headline, isEdited: false },
+          bio: { value: entry.bio, isEdited: false },
+          projects,
+          sections: entry.sections,
+          templateId: entry.templateId,
+          theme: entry.theme,
+          snapshotId: snapshot._id,
+          lastSyncedAt: now,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    seededCreators.push({
+      email: entry.user.email,
+      slug: entry.slug,
+      templateId: entry.templateId,
+    });
+  }
+
+  return {
+    adminId: adminUser._id,
+    creators: seededCreators,
+  };
+}
+
+const isDirectExecution =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
+  connectDatabase()
+    .then(async (uri) => {
+      const summary = await seedDatabase();
+      console.log(`Seeded MongoDB (${uri}):`, JSON.stringify(summary, null, 2));
+    })
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await mongoose.disconnect().catch(() => {});
+    });
+}
