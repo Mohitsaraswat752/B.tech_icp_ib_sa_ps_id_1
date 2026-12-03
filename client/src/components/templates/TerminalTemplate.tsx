@@ -69,7 +69,7 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                     {identity.avatarUrl && (
                       <img
                         src={identity.avatarUrl}
-                        alt={identity.displayName}
+                        alt={`${identity.displayName} developer avatar`}
                         className="h-14 w-14 shrink-0 rounded-lg border object-cover"
                         style={{ borderColor: accent }}
                       />
@@ -118,10 +118,11 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                           href={link.href}
                           target={link.isExternal ? '_blank' : undefined}
                           rel={link.isExternal ? 'noopener noreferrer' : undefined}
+                          aria-label={`${link.label} for ${identity.displayName}`}
                           className={
                             highlighted
-                              ? 'rounded border px-2.5 py-1 transition hover:bg-white/5'
-                              : 'rounded border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-slate-200 transition hover:border-slate-500'
+                              ? 'rounded border px-2.5 py-1 transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+                              : 'rounded border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-slate-200 transition hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
                           }
                           style={highlighted ? { borderColor: `${accent}88`, color: accent } : undefined}
                         >
@@ -144,7 +145,7 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                 >
                   $ ls -la ./projects
                 </h2>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-300">
                   total {projects.length}
                 </span>
               </div>
@@ -211,7 +212,8 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                                   slug={data.slug}
                                   projectId={project.repoId ?? title}
                                   href={repoUrl}
-                                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 transition hover:border-slate-500"
+                                  ariaLabel={`Source repository for ${title}`}
+                                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 transition hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 >
                                   [SRC]
                                 </ProjectLinkTracker>
@@ -221,7 +223,8 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                                   slug={data.slug}
                                   projectId={project.repoId ?? title}
                                   href={liveUrl}
-                                  className="rounded border px-2.5 py-1 font-semibold transition hover:bg-white/5"
+                                  ariaLabel={`Live demo for ${title}`}
+                                  className="rounded border px-2.5 py-1 font-semibold transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                   style={{ borderColor: accent, color: accent }}
                                 >
                                   [LIVE]
@@ -307,7 +310,7 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold underline underline-offset-4"
+                          className="rounded-sm font-semibold underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                           style={{ color: accent }}
                         >
                           {item.label}
@@ -337,7 +340,7 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
             ))}
 
             {/* Required Footer */}
-            <footer className="flex flex-col items-start justify-between gap-2 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
+            <footer className="flex flex-col items-start justify-between gap-2 border-t border-slate-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
               <p>
                 <span style={{ color: accent }}>$</span> echo &quot;Generated from public GitHub data.&quot;
               </p>

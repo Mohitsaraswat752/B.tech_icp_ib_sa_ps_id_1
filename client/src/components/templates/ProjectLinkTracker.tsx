@@ -12,6 +12,7 @@ export interface ProjectLinkTrackerProps {
   slug?: string;
   projectId: string | number;
   href: string;
+  ariaLabel?: string;
   className?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
@@ -21,6 +22,7 @@ export function ProjectLinkTracker({
   slug,
   projectId,
   href,
+  ariaLabel,
   className,
   style,
   children,
@@ -62,6 +64,7 @@ export function ProjectLinkTracker({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={ariaLabel}
       onClick={handleClick}
       className={className}
       style={style}

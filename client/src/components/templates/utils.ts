@@ -105,6 +105,50 @@ export function resolveAccentColor(accent: string | undefined, fallback: string)
   return fallback;
 }
 
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((ch) => `${ch}${ch}`)
+          .join('')
+      : clean;
+  if (full.length !== 6) return null;
+  const num = Number.parseInt(full, 16);
+  if (Number.isNaN(num)) return null;
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+function getRelativeLuminance(hex: string): number {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const toLinear = (c: number) => {
+    const srgb = c / 255;
+    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
+}
+
+/**
+ * Pick high-contrast foreground text (#0B0D12 or #FFFFFF) for a given hex fill.
+ */
+export function getContrastTextColor(hex: string): '#0B0D12' | '#FFFFFF' {
+  return getRelativeLuminance(hex) > 0.35 ? '#0B0D12' : '#FFFFFF';
+}
+
+/**
+ * Ensure accent text on light (#FAFAFA/#FFFFFF) surfaces meets >= 4.5:1 contrast.
+ */
+export function resolveLightSurfaceAccent(hex: string): string {
+  // Luminance of #FAFAFA is ~0.95; require luminance <= 0.17 for >= 4.5:1 contrast.
+  return getRelativeLuminance(hex) <= 0.17 ? hex : '#1E1B4B';
+}
+
 /**
  * Return visible, non-missing projects sorted by order.
  */
