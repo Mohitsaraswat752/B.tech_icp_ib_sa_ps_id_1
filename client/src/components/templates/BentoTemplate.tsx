@@ -1,6 +1,6 @@
 import React from 'react';
 import LanguageDonut from '@/components/charts/LanguageDonut';
-import type { PortfolioData } from '@/types/portfolio';
+import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
 import {
   extractEditableText,
   formatSyncDate,
@@ -15,10 +15,11 @@ import {
 
 export interface TemplateProps {
   data: PortfolioData;
+  theme?: PortfolioTheme;
 }
 
-export default function BentoTemplate({ data }: TemplateProps) {
-  const accent = resolveAccentColor(data.theme?.accent, '#4F46E5');
+export default function BentoTemplate({ data, theme }: TemplateProps) {
+  const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#4F46E5');
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
