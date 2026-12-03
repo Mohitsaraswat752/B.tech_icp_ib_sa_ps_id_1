@@ -53,6 +53,10 @@ const snapshotSchema = new mongoose.Schema({
     type: Object,
     default: () => ({}),
   },
+  rateLimitFallback: {
+    type: Boolean,
+    default: false,
+  },
   fetchedAt: {
     type: Date,
     default: Date.now,

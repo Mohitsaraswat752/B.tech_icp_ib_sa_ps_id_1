@@ -86,10 +86,12 @@ export default function PreviewUsernamePage() {
   const [portfolio, setPortfolio] = useState<PortfolioData | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>('bento');
   const [loading, setLoading] = useState(true);
+  const [previewWarning, setPreviewWarning] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<{
     message: string;
     code?: string;
     retryAfterSeconds?: number;
+    resetAt?: string;
   } | null>(null);
 
   const fetchPreview = useCallback(async () => {
@@ -101,6 +103,7 @@ export default function PreviewUsernamePage() {
 
     setLoading(true);
     setErrorState(null);
+    setPreviewWarning(null);
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/preview`, {
@@ -126,12 +129,17 @@ export default function PreviewUsernamePage() {
                 ? `GitHub user "@${username}" was not found.`
                 : 'Unable to generate portfolio preview right now.'),
           retryAfterSeconds: payload?.error?.details?.retryAfterSeconds,
+          resetAt:
+            typeof payload?.error?.details?.resetAt === 'string'
+              ? payload.error.details.resetAt
+              : undefined,
         });
         setPortfolio(null);
         return;
       }
 
       const data = payload.data;
+      setPreviewWarning(data.warnings?.[0] || null);
       setPortfolio({
         ...data,
         username: data.username || username,
@@ -146,6 +154,7 @@ export default function PreviewUsernamePage() {
         code: 'NETWORK_ERROR',
         message: 'Could not reach the portfolio preview server. Make sure the backend is running on port 5000.',
       });
+      setPreviewWarning(null);
       setPortfolio(null);
     } finally {
       setLoading(false);
@@ -238,6 +247,12 @@ export default function PreviewUsernamePage() {
                 or sign up to generate your full portfolio immediately.
               </p>
             )}
+            {errorState.resetAt && (
+              <p className="mt-2 text-xs text-slate-400">
+                GitHub API quota resets at{' '}
+                {new Date(errorState.resetAt).toLocaleString()}.
+              </p>
+            )}
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -265,18 +280,28 @@ export default function PreviewUsernamePage() {
       )}
 
       {!loading && !errorState && portfolio && (
-        <TemplateRenderer
-          data={{
-            ...portfolio,
-            templateId: selectedTemplate,
-            theme: {
-              ...portfolio.theme,
-              accent:
-                portfolio.theme?.accent ||
-                (selectedTemplate === 'terminal' ? '#A3E635' : '#4F46E5'),
-            },
-          }}
-        />
+        <>
+          {previewWarning && (
+            <p
+              className="mx-auto max-w-6xl px-4 py-3 text-xs text-amber-300 sm:px-6"
+              role="status"
+            >
+              {previewWarning}
+            </p>
+          )}
+          <TemplateRenderer
+            data={{
+              ...portfolio,
+              templateId: selectedTemplate,
+              theme: {
+                ...portfolio.theme,
+                accent:
+                  portfolio.theme?.accent ||
+                  (selectedTemplate === 'terminal' ? '#A3E635' : '#4F46E5'),
+              },
+            }}
+          />
+        </>
       )}
     </div>
   );

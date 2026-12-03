@@ -82,6 +82,7 @@ export interface PreviewResponseData extends PortfolioData {
   username: string;
   githubCalls?: number;
   cacheHits?: number;
+  warnings?: string[];
 }
 
 export interface ApiResponse<T> {

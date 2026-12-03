@@ -86,12 +86,18 @@ async function handleGitHubError(err) {
     const resetAt = headers['x-ratelimit-reset']
       ? new Date(Number(headers['x-ratelimit-reset']) * 1000).toISOString()
       : null;
+    const tokenConfigured = Boolean(process.env.GITHUB_APP_TOKEN);
 
     throw new AppError(
-      'GitHub API rate limit exceeded',
+      tokenConfigured
+        ? 'GitHub API rate limit exceeded for the configured token. Retry after the reset time.'
+        : 'GitHub API rate limit exceeded. Set GITHUB_APP_TOKEN in server/.env and restart the backend, or retry after the quota resets.',
       403,
       'RATE_LIMIT_EXCEEDED',
-      resetAt ? { resetAt } : null
+      {
+        ...(resetAt ? { resetAt } : {}),
+        tokenConfigured,
+      }
     );
   }
 
