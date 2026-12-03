@@ -158,6 +158,9 @@ async function executePipeline({
   const normalizedUsername = username.trim().toLowerCase();
   let githubCalls = 0;
   let cacheHits = 0;
+  let usedStaleSnapshot = false;
+  let readmeRateLimited = false;
+  let rateLimitResetAt = null;
 
   let validCache = null;
   let previousSnapshot = null;
@@ -172,6 +175,7 @@ async function executePipeline({
       onlyValid: false,
     });
   }
+  usedStaleSnapshot = Boolean(validCache?.rateLimitFallback);
 
   // Step 1: FETCH_PROFILE
   const profileResult = await runStep(
@@ -186,12 +190,31 @@ async function executePipeline({
           cacheHits: 1,
         };
       }
-      const res = await fetchUserProfile(normalizedUsername, {
-        cachedSnapshot: previousSnapshot,
-      });
-      githubCalls += res.githubCalls;
-      cacheHits += res.cacheHits;
-      return res;
+      try {
+        const res = await fetchUserProfile(normalizedUsername, {
+          cachedSnapshot: previousSnapshot,
+        });
+        githubCalls += res.githubCalls;
+        cacheHits += res.cacheHits;
+        return res;
+      } catch (err) {
+        if (
+          err?.code !== 'RATE_LIMIT_EXCEEDED' ||
+          !previousSnapshot?.profile ||
+          !Array.isArray(previousSnapshot.repos)
+        ) {
+          throw err;
+        }
+
+        usedStaleSnapshot = true;
+        rateLimitResetAt = err.details?.resetAt || null;
+        return {
+          profile: previousSnapshot.profile,
+          etag: previousSnapshot.etags?.profile || '',
+          githubCalls: 0,
+          cacheHits: 1,
+        };
+      }
     },
     { jobEntry, generationDoc }
   );
@@ -210,12 +233,45 @@ async function executePipeline({
           cacheHits: 0,
         };
       }
-      const res = await fetchUserRepos(normalizedUsername, {
-        cachedSnapshot: previousSnapshot,
-      });
-      githubCalls += res.githubCalls;
-      cacheHits += res.cacheHits;
-      return res;
+      if (usedStaleSnapshot && previousSnapshot) {
+        return {
+          repos: previousSnapshot.repos || [],
+          etags: previousSnapshot.etags || {},
+          languages:
+            previousSnapshot.languages ||
+            aggregateLanguages(previousSnapshot.repos || []),
+          githubCalls: 0,
+          cacheHits: 1,
+        };
+      }
+      try {
+        const res = await fetchUserRepos(normalizedUsername, {
+          cachedSnapshot: previousSnapshot,
+        });
+        githubCalls += res.githubCalls;
+        cacheHits += res.cacheHits;
+        return res;
+      } catch (err) {
+        if (
+          err?.code !== 'RATE_LIMIT_EXCEEDED' ||
+          !previousSnapshot?.profile ||
+          !Array.isArray(previousSnapshot.repos)
+        ) {
+          throw err;
+        }
+
+        usedStaleSnapshot = true;
+        rateLimitResetAt = err.details?.resetAt || null;
+        return {
+          repos: previousSnapshot.repos,
+          etags: previousSnapshot.etags || {},
+          languages:
+            previousSnapshot.languages ||
+            aggregateLanguages(previousSnapshot.repos),
+          githubCalls: 0,
+          cacheHits: 1,
+        };
+      }
     },
     { jobEntry, generationDoc }
   );
@@ -248,20 +304,85 @@ async function executePipeline({
             return repoObj;
           }
 
-          const readmeExcerpt = await getCleanReadme(
-            normalizedUsername,
-            repoObj.name
-          );
-          if (readmeExcerpt) {
-            githubCalls += 1;
+          try {
+            const readmeExcerpt = await getCleanReadme(
+              normalizedUsername,
+              repoObj.name
+            );
+            if (readmeExcerpt) {
+              githubCalls += 1;
+            }
+            return { ...repoObj, readmeExcerpt };
+          } catch (err) {
+            if (err?.code !== 'RATE_LIMIT_EXCEEDED') {
+              throw err;
+            }
+            readmeRateLimited = true;
+            rateLimitResetAt = err.details?.resetAt || rateLimitResetAt;
+            cacheHits += 1;
+            return {
+              ...repoObj,
+              readmeExcerpt: repoObj.readmeExcerpt || '',
+            };
           }
-          return { ...repoObj, readmeExcerpt };
         })
       );
       return enriched;
     },
     { jobEntry, generationDoc }
   );
+
+  if (preview) {
+    const now = new Date();
+    const readmeByRepoId = new Map(
+      reposWithReadmes.map((repo) => [Number(repo.id), repo.readmeExcerpt || ''])
+    );
+    const snapshotRepos = allRepos.map((repo) => {
+      const plain =
+        typeof repo.toObject === 'function' ? repo.toObject() : { ...repo };
+      return {
+        ...plain,
+        readmeExcerpt:
+          readmeByRepoId.get(Number(plain.id)) ?? plain.readmeExcerpt ?? '',
+      };
+    });
+    const etags = {
+      ...(profileResult.etag ? { profile: profileResult.etag } : {}),
+      ...(reposResult.etags || {}),
+    };
+    const snapshot = validCache || previousSnapshot;
+
+    if (snapshot) {
+      snapshot.profile = profileResult.profile;
+      snapshot.repos = snapshotRepos;
+      snapshot.languages = reposResult.languages;
+      snapshot.etags = etags;
+      snapshot.rateLimitFallback = usedStaleSnapshot;
+      if (!validCache && !usedStaleSnapshot) {
+        snapshot.fetchedAt = now;
+      }
+      if (!validCache) {
+        const resetTime = rateLimitResetAt
+          ? new Date(rateLimitResetAt).getTime()
+          : NaN;
+        snapshot.expiresAt =
+          usedStaleSnapshot && Number.isFinite(resetTime) && resetTime > now.getTime()
+            ? new Date(resetTime + 60_000)
+            : new Date(now.getTime() + TWENTY_FOUR_HOURS_MS);
+      }
+      await snapshot.save();
+    } else {
+      await Snapshot.create({
+        githubUsername: normalizedUsername,
+        profile: profileResult.profile,
+        repos: snapshotRepos,
+        languages: reposResult.languages,
+        etags,
+        fetchedAt: now,
+        expiresAt: new Date(now.getTime() + TWENTY_FOUR_HOURS_MS),
+      });
+    }
+  }
 
   // Step 5: GENERATE_COPY
   const generatedCopy = await runStep(
@@ -333,6 +454,13 @@ async function executePipeline({
       sections,
       githubCalls,
       cacheHits,
+      ...(usedStaleSnapshot || readmeRateLimited
+        ? {
+            warnings: [
+              'GitHub rate limit reached; cached data was used where available, and some README details may be missing.',
+            ],
+          }
+        : {}),
     };
   }
 

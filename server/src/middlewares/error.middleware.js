@@ -34,6 +34,17 @@ export const asyncHandler = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
 
+export function notFoundHandler(req, res) {
+  res.status(404).json({
+    success: false,
+    error: {
+      code: 'NOT_FOUND',
+      message: `Route not found: ${req.method} ${req.originalUrl}`,
+      details: null,
+    },
+  });
+}
+
 /**
  * Normalize Mongoose and operational errors into a consistent API error payload.
  * @param {Error} err

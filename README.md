@@ -224,6 +224,8 @@ Environment Variables:
   NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
   NEXT_PUBLIC_APP_URL=http://localhost:3000
 
+Set `GITHUB_APP_TOKEN` in `server/.env` to a GitHub access token to avoid the low unauthenticated API quota, then restart the backend. Preview repository snapshots are cached for 24 hours; when a cached snapshot exists, previews can still render during a temporary rate limit.
+
 Run Locally & Demo Seed Accounts:
 1. Backend: `cd server && npm install && npm run seed && npm run dev`
 2. Frontend: `cd client && npm install && npm run dev`

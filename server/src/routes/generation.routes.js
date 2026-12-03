@@ -4,6 +4,7 @@ import {
   runPreviewGeneration,
   startGenerationJob,
 } from '../services/generation.service.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
 import { AppError, asyncHandler } from '../middlewares/error.middleware.js';
 
 const router = Router();
@@ -73,6 +74,7 @@ function previewRateLimiter(req, res, next) {
  */
 router.post(
   '/generations',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const userId = req.user?.id || req.user?._id;
     if (!userId) {
@@ -110,6 +112,7 @@ router.post(
  */
 router.get(
   '/generations/:jobId/stream',
+  requireAuth,
   asyncHandler(async (req, res) => {
     const { jobId } = req.params;
     const jobState = await getGenerationJob(jobId);
