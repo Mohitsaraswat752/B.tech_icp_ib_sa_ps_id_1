@@ -1,5 +1,6 @@
 import React from 'react';
 import LanguageDonut from '@/components/charts/LanguageDonut';
+import ContributionHeatmap from '@/components/charts/ContributionHeatmap';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
 import ProjectLinkTracker from './ProjectLinkTracker';
 import {
@@ -221,6 +222,21 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
               </div>
             </section>
           )}
+
+          {/* Contribution Heatmap Card */}
+          <section className="rounded-2xl border border-white/10 bg-[#151922] p-6 md:col-span-12">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Contribution Activity
+              </h2>
+              <span className="text-xs text-slate-400">52-Week Grid</span>
+            </div>
+            <ContributionHeatmap
+              contributions={data.contributions}
+              accent={accent}
+              variant="bento"
+            />
+          </section>
 
           {/* Projects Section */}
           <section className="md:col-span-12">

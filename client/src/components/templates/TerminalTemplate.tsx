@@ -1,4 +1,5 @@
 import React from 'react';
+import ContributionHeatmap from '@/components/charts/ContributionHeatmap';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
 import ProjectLinkTracker from './ProjectLinkTracker';
 import {
@@ -270,6 +271,24 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                 </div>
               </section>
             )}
+
+            {/* $ gh contributions --weeks=52 */}
+            <section aria-labelledby="terminal-contributions">
+              <h2
+                id="terminal-contributions"
+                className="text-xs sm:text-sm"
+                style={{ color: accent }}
+              >
+                $ gh contributions --weeks=52
+              </h2>
+              <div className="mt-4 rounded-xl border border-slate-800 bg-[#0A0E14] p-4">
+                <ContributionHeatmap
+                  contributions={data.contributions}
+                  accent={accent}
+                  variant="terminal"
+                />
+              </div>
+            </section>
 
             {/* Dynamic Command Sections */}
             {sections.map((section) => (
