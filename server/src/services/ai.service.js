@@ -215,3 +215,39 @@ function buildUserPrompt({ profile, repos, languages }) {
     JSON.stringify(payload, null, 2),
   ].join('\n');
 }
+
+/**
+ * Parse raw JSON string from Gemini and strictly validate against portfolioCopySchema.
+ * @param {string} rawText
+ * @returns {{ bio: string, headline: string, projects: Array<{ repoId: number, description: string, tags: string[] }> }}
+ */
+export function parseAndValidatePortfolioCopy(rawText) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    throw new Error('Empty response from Gemini API');
+  }
+
+  const trimmed = rawText.trim();
+  const parsedJson = JSON.parse(trimmed);
+  return portfolioCopySchema.parse(parsedJson);
+}
+
+/**
+ * Execute a single Gemini generateContent call requesting application/json output.
+ * @param {GoogleGenAI} client
+ * @param {string} systemInstruction
+ * @param {string} contents
+ */
+async function requestPortfolioCopyFromGemini(client, systemInstruction, contents) {
+  const response = await client.models.generateContent({
+    model: resolveModelName(),
+    contents,
+    config: {
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseJsonSchema: GEMINI_RESPONSE_SCHEMA,
+      temperature: 0.4,
+    },
+  });
+
+  return parseAndValidatePortfolioCopy(response?.text);
+}
