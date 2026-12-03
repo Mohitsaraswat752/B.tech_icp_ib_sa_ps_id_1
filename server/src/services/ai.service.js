@@ -102,3 +102,42 @@ function resolveModelName() {
   const configured = (process.env.GEMINI_MODEL || '').trim();
   return configured || DEFAULT_GEMINI_MODEL;
 }
+
+const GEMINI_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    headline: {
+      type: Type.STRING,
+      description: 'Concise engineering headline for the developer.',
+    },
+    bio: {
+      type: Type.STRING,
+      description: '2-3 sentence developer bio grounded in the repositories.',
+    },
+    projects: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          repoId: {
+            type: Type.INTEGER,
+            description: 'Exact numeric GitHub repository ID from input.',
+          },
+          description: {
+            type: Type.STRING,
+            description: 'Concise project description (at most 220 characters).',
+          },
+          tags: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: '1 to 5 technical tags for the project.',
+          },
+        },
+        required: ['repoId', 'description', 'tags'],
+        propertyOrdering: ['repoId', 'description', 'tags'],
+      },
+    },
+  },
+  required: ['headline', 'bio', 'projects'],
+  propertyOrdering: ['headline', 'bio', 'projects'],
+};
