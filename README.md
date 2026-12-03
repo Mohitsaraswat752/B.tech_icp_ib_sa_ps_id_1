@@ -46,14 +46,14 @@ gh-portfolio/
 │       │   ├── app/
 │       │   │   ├── editor/              # Split-pane live portfolio editor (Member 4)
 │       │   │   └── generate/            # Real-time SSE generation checklist (Member 4)
-│       │   ├── preview/[username]/      # Unsaved instant GitHub preview (Member 3)
-│       │   ├── u/[slug]/                # SSR public portfolio + Open Graph tags (Member 3)
-│       │   └── page.tsx                 # Landing page (Member 3)
+│       │   ├── preview/[username]/      # Unsaved instant GitHub preview (Mohit — Frontend)
+│       │   ├── u/[slug]/                # SSR public portfolio + Open Graph tags (Mohit — Frontend)
+│       │   └── page.tsx                 # Landing page (Mohit — Frontend)
 │       ├── components/
-│       │   ├── charts/                  # Recharts LanguageDonut (Member 3)
+│       │   ├── charts/                  # Recharts LanguageDonut (Mohit — Frontend)
 │       │   ├── pdf/                     # @react-pdf/renderer ResumePDF (Member 2)
-│       │   └── templates/               # Minimal, Bento, Terminal & TemplateRenderer (Member 3)
-│       └── types/                       # Shared PortfolioData TypeScript contracts (Member 3)
+│       │   └── templates/               # Minimal, Bento, Terminal & TemplateRenderer (Mohit — Frontend)
+│       └── types/                       # Shared PortfolioData TypeScript contracts (Mohit — Frontend)
 ├── server/                              # Node.js + Express REST & SSE API
 │   ├── prompts/                         # Gemini structured prompt templates (Member 2)
 │   ├── scripts/
@@ -72,7 +72,7 @@ Phase 0 Setup (5 Minutes):
 - All 4 members clone the repo, open separate Google Antigravity IDE instances, and checkout their own branch:
   * Member 1: git checkout -b feat/backend-gateway
   * Member 2: git checkout -b feat/ai-scoring-pdf
-  * Member 3: git checkout -b feat/frontend-templates
+  * Mohit — Frontend: git checkout -b feat/frontend-templates
   * Member 4: git checkout -b feat/auth-editor-admin
 
 ================================================================================
@@ -144,7 +144,7 @@ Member 2 Commit Sequence:
 5. MEMBER 3 — FRONTEND & PUBLIC PORTFOLIO LEAD (Branch: feat/frontend-templates)
 ================================================================================
 
-Antigravity IDE Prompt (Member 3):
+Antigravity IDE Prompt (Mohit — Frontend):
 You are working on branch `feat/frontend-templates` in a team monorepo. Do NOT modify `/server` or `/client/src/app/app/*` (dashboard/editor) or `/client/src/app/admin/*`.
 
 Build the shared TypeScript contracts, 3 visually distinct portfolio templates, landing page, instant preview page, and SSR public portfolio route in `/client`:
@@ -162,7 +162,7 @@ Build the shared TypeScript contracts, 3 visually distinct portfolio templates, 
    - `/client/src/app/preview/[username]/page.tsx`: Calls `POST /api/v1/preview` on mount with loading skeleton, renders `<TemplateRenderer />`, and displays a sticky top banner: `"Unsaved Preview — Claim & Customize This Portfolio"` linking to `/signup?username=[username]`.
    - `/client/src/app/u/[slug]/page.tsx`: Server-rendered public portfolio page fetching `GET /api/v1/public/portfolios/:slug`. Implement `generateMetadata` for dynamic Open Graph title, description, and image tags. Call `notFound()` if the API returns 404.
 
-Member 3 Commit Sequence:
+Mohit — Frontend Commit Sequence:
 1. feat(types): define shared PortfolioData TypeScript interfaces and TemplateRenderer
 2. feat(templates): create Minimal, Bento with Recharts donut, and Terminal templates
 3. feat(landing): build developer-dark landing page and live unsaved preview route
@@ -204,7 +204,7 @@ Member 4 Commit Sequence:
 Merge Order:
 1. Member 1 merges `feat/backend-gateway` -> `main`
 2. Member 2 merges `feat/ai-scoring-pdf` -> `main` (connects real `score.service.js` and `ai.service.js` into `generation.service.js`)
-3. Member 3 merges `feat/frontend-templates` -> `main`
+3. Mohit — Frontend merges `feat/frontend-templates` -> `main`
 4. Member 4 merges `feat/auth-editor-admin` -> `main` (connects `<TemplateRenderer />` and `<DownloadResumeButton />` in `/app/editor`)
 5. Final Integration Commit on `main`: `chore(release): integrate all modules, verify seed data, and finalize docs`
 
