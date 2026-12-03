@@ -86,3 +86,40 @@ export function computeRecencyFactor(repo, nowMs = Date.now()) {
 
   return (ZERO_RECENCY_DAYS - ageDays) / (ZERO_RECENCY_DAYS - FULL_RECENCY_DAYS);
 }
+
+/**
+ * Compute readmeQuality in [0, 1] from explicit metric, README text richness,
+ * or repository description fallback (when README is fetched later in pipeline).
+ * @param {object} repo
+ * @returns {number}
+ */
+export function computeReadmeQuality(repo) {
+  if (
+    typeof repo?.readmeQuality === 'number' &&
+    Number.isFinite(repo.readmeQuality)
+  ) {
+    return Math.min(1, Math.max(0, repo.readmeQuality));
+  }
+
+  const readmeText =
+    typeof repo?.readmeExcerpt === 'string'
+      ? repo.readmeExcerpt.trim()
+      : typeof repo?.readme === 'string'
+        ? repo.readme.trim()
+        : '';
+
+  if (readmeText.length > 0) {
+    const lengthScore = Math.min(0.7, (readmeText.length / 1000) * 0.7);
+    const hasHeading = /^#{1,3}\s+\S/m.test(readmeText) ? 0.15 : 0;
+    const hasCodeOrLink =
+      /```[\s\S]*?```|\[[^\]]+\]\([^)]+\)/.test(readmeText) ? 0.15 : 0;
+    return Math.min(1, lengthScore + hasHeading + hasCodeOrLink);
+  }
+
+  const desc = typeof repo?.description === 'string' ? repo.description.trim() : '';
+  if (!desc) {
+    return 0;
+  }
+
+  return Math.min(0.6, Math.max(0.2, desc.length / 120));
+}
