@@ -1,0 +1,43 @@
+import { readFile } from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, Type } from '@google/genai';
+import { z } from 'zod';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PROMPT_PATH = path.resolve(__dirname, '../../prompts/describe-portfolio.md');
+
+const DEFAULT_SYSTEM_PROMPT = [
+  'You are a technical career strategist and developer portfolio editor.',
+  'Return strictly valid JSON with keys: headline, bio, and projects.',
+  'Each project item must include repoId (number), description (<= 220 chars), and tags (1 to 5 strings).',
+  'Ground every statement in the provided GitHub profile and repository READMEs.',
+].join('\n');
+
+let cachedSystemPrompt = null;
+
+/**
+ * Load and cache the portfolio copywriting system prompt from disk.
+ * Falls back to a concise inline prompt if the markdown file cannot be read.
+ * @returns {Promise<string>}
+ */
+export async function loadSystemPrompt() {
+  if (cachedSystemPrompt) {
+    return cachedSystemPrompt;
+  }
+
+  try {
+    const content = await readFile(PROMPT_PATH, 'utf8');
+    const trimmed = content.trim();
+    if (trimmed) {
+      cachedSystemPrompt = trimmed;
+      return cachedSystemPrompt;
+    }
+  } catch {
+    // Use inline fallback prompt when prompt file is unavailable.
+  }
+
+  cachedSystemPrompt = DEFAULT_SYSTEM_PROMPT;
+  return cachedSystemPrompt;
+}
