@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { LanguageBreakdown } from '@/types/portfolio';
+import { formatLanguageVolume } from '@/components/templates/utils';
 
 export interface LanguageDonutProps {
   languages?: LanguageBreakdown;
@@ -100,6 +101,7 @@ export default function LanguageDonut({
   }
 
   const topLanguage = chartData[0];
+  const isByteScale = chartData.some((item) => item.value >= 1024);
 
   return (
     <div className="flex flex-col gap-4">
@@ -128,7 +130,7 @@ export default function LanguageDonut({
                   formatter={(value, name) => {
                     const numeric = Number(value) || 0;
                     const pct = totalCount > 0 ? Math.round((numeric / totalCount) * 1000) / 10 : 0;
-                    return [`${numeric} ${numeric === 1 ? 'repo' : 'repos'} (${pct}%)`, String(name)];
+                    return [`${formatLanguageVolume(numeric, isByteScale)} (${pct}%)`, String(name)];
                   }}
                   contentStyle={{
                     backgroundColor: isDark ? '#0B0D12' : '#FFFFFF',

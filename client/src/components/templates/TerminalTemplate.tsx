@@ -1,7 +1,8 @@
 import React from 'react';
-import type { PortfolioData } from '@/types/portfolio';
+import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
 import {
   extractEditableText,
+  formatLanguageVolume,
   formatSyncDate,
   getLanguageEntries,
   getNormalizedSections,
@@ -15,14 +16,16 @@ import {
 
 export interface TemplateProps {
   data: PortfolioData;
+  theme?: PortfolioTheme;
 }
 
-export default function TerminalTemplate({ data }: TemplateProps) {
-  const accent = resolveAccentColor(data.theme?.accent, '#A3E635');
+export default function TerminalTemplate({ data, theme }: TemplateProps) {
+  const accent = resolveAccentColor(theme?.accent ?? data.theme?.accent, '#A3E635');
   const identity = getPortfolioIdentity(data);
   const socialLinks = getSocialLinks(identity.socials);
   const projects = getVisibleProjects(data.projects);
   const languages = getLanguageEntries(data.languages, 6);
+  const isByteScale = languages.some((item) => item.count >= 1024);
   const sections = getNormalizedSections(data.sections);
   const syncedLabel = formatSyncDate(data.lastSyncedAt);
 
@@ -249,7 +252,7 @@ export default function TerminalTemplate({ data }: TemplateProps) {
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-200">{lang.name}</span>
                         <span className="tabular-nums text-slate-400">
-                          {lang.count} {lang.count === 1 ? 'repo' : 'repos'} ({lang.percentage}%)
+                          {formatLanguageVolume(lang.count, isByteScale)} ({lang.percentage}%)
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded bg-slate-900">
