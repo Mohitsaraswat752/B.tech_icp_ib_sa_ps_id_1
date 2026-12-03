@@ -18,6 +18,9 @@ import TemplateRenderer from '@/components/templates/TemplateRenderer';
 import { apiFetch, ApiClientError, getAuthToken } from '../_lib/api';
 import type { AuthUser, Portfolio } from '../_lib/types';
 import { EditorTopBar } from './_components/EditorTopBar';
+import { ProfileTab } from './_components/ProfileTab';
+import { ThemeTab } from './_components/ThemeTab';
+import { SettingsTab } from './_components/SettingsTab';
 
 type EditorTab = 'profile' | 'projects' | 'theme' | 'settings';
 type MobilePane = 'controls' | 'preview';
@@ -211,9 +214,7 @@ export default function EditorPage() {
 
           <div className="flex-1 overflow-y-auto p-5 space-y-5">
             {activeTab === 'profile' && (
-              <p className="text-sm text-[#94A3B8]">
-                Profile controls loading...
-              </p>
+              <ProfileTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
             )}
             {activeTab === 'projects' && (
               <p className="text-sm text-[#94A3B8]">
@@ -221,14 +222,10 @@ export default function EditorPage() {
               </p>
             )}
             {activeTab === 'theme' && (
-              <p className="text-sm text-[#94A3B8]">
-                Theme controls loading...
-              </p>
+              <ThemeTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
             )}
             {activeTab === 'settings' && (
-              <p className="text-sm text-[#94A3B8]">
-                Settings controls loading...
-              </p>
+              <SettingsTab portfolio={portfolio} onChange={(fn) => setPortfolio((prev) => (prev ? fn(prev) : prev))} />
             )}
           </div>
         </section>
