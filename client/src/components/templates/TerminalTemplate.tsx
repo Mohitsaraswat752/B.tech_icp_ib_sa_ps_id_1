@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
+import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatLanguageVolume,
@@ -205,25 +206,25 @@ export default function TerminalTemplate({ data, theme }: TemplateProps) {
                           {(repoUrl || liveUrl) && (
                             <div className="flex shrink-0 flex-wrap gap-2 text-xs">
                               {repoUrl && (
-                                <a
+                                <ProjectLinkTracker
+                                  slug={data.slug}
+                                  projectId={project.repoId ?? title}
                                   href={repoUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
                                   className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-200 transition hover:border-slate-500"
                                 >
                                   [SRC]
-                                </a>
+                                </ProjectLinkTracker>
                               )}
                               {liveUrl && (
-                                <a
+                                <ProjectLinkTracker
+                                  slug={data.slug}
+                                  projectId={project.repoId ?? title}
                                   href={liveUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
                                   className="rounded border px-2.5 py-1 font-semibold transition hover:bg-white/5"
                                   style={{ borderColor: accent, color: accent }}
                                 >
                                   [LIVE]
-                                </a>
+                                </ProjectLinkTracker>
                               )}
                             </div>
                           )}

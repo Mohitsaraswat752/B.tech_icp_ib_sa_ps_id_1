@@ -1,6 +1,7 @@
 import React from 'react';
 import LanguageDonut from '@/components/charts/LanguageDonut';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
+import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatSyncDate,
@@ -284,25 +285,25 @@ export default function BentoTemplate({ data, theme }: TemplateProps) {
                       {(repoUrl || liveUrl) && (
                         <div className="mt-5 flex items-center gap-3 border-t border-white/10 pt-4 text-xs font-medium">
                           {repoUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={repoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/[0.09]"
                             >
                               Repository
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                           {liveUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={liveUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="rounded-lg px-3 py-1.5 text-white transition hover:opacity-90"
                               style={{ backgroundColor: accent }}
                             >
                               Live Demo
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                         </div>
                       )}

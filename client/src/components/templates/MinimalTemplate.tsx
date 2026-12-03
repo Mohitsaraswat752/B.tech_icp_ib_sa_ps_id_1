@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PortfolioData, PortfolioTheme } from '@/types/portfolio';
+import ProjectLinkTracker from './ProjectLinkTracker';
 import {
   extractEditableText,
   formatSyncDate,
@@ -170,25 +171,25 @@ export default function MinimalTemplate({ data, theme }: TemplateProps) {
                       {(repoUrl || liveUrl) && (
                         <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-neutral-100 pt-4 text-xs font-medium">
                           {repoUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={repoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition hover:text-neutral-950"
                             >
                               Source Code &rarr;
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                           {liveUrl && (
-                            <a
+                            <ProjectLinkTracker
+                              slug={data.slug}
+                              projectId={project.repoId ?? title}
                               href={liveUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="underline underline-offset-4 transition hover:opacity-80"
                               style={{ color: accent }}
                             >
                               Live Demo &rarr;
-                            </a>
+                            </ProjectLinkTracker>
                           )}
                         </div>
                       )}
